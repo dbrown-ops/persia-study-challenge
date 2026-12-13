@@ -580,8 +580,10 @@ const enc = o => "SC1." + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 function dec(code){
   try {
     const o = JSON.parse(decodeURIComponent(escape(atob(code.trim().replace(/^SC1\./,"")))));
-    if (o.g === "j" && Array.isArray(o.s?.cats) && o.s.cats.length === 5 && o.s.cats.every(c => Array.isArray(c.clues) && c.clues.length === 4)) return o;
-    if (o.g === "m" && Array.isArray(o.s?.qs) && o.s.qs.length === 16 && o.s.qs.every(q => Array.isArray(q.c) && q.c.length === 4)) return o;
+    const str = v => typeof v === "string";
+    if (!o || !o.s || !str(o.s.title) || !str(o.s.author)) return null;
+    if (o.g === "j" && Array.isArray(o.s.cats) && o.s.cats.length === 5 && o.s.cats.every(c => str(c.name) && Array.isArray(c.clues) && c.clues.length === 4 && c.clues.every(q => str(q.q) && str(q.a) && (q.k == null || str(q.k))))) return o;
+    if (o.g === "m" && Array.isArray(o.s.qs) && o.s.qs.length === 16 && o.s.qs.every(q => str(q.q) && Array.isArray(q.c) && q.c.length === 4 && q.c.every(str) && [0,1,2,3].includes(q.r))) return o;
   } catch(e){}
   return null;
 }
