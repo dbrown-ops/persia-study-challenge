@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study challenge games</title>
+<meta name="claude:search" content="Two classroom review games in one page: a Jeopardy-style board and a Who Wants to Be a Millionaire-style money ladder. Students enter their name, play a challenge, and send their results to the teacher. Students can also write their own question sets, share them with classmates as a challenge code, and win or lose points against each other.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070b2e;--panel:#0f1754;--jb:#0a1fd6;--gold:#ffcc33;--ink:#f4f6ff;--mute:#aab3e8;--ok:#1fbf6a;--bad:#e5484d;--lock:#ff9a1f;--line:#3a48a8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:0;padding:0 18px;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:19px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{background:var(--gold);color:#1a1300}.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+input,select,textarea{width:100%;background:#0b1240;color:var(--ink);border:2px solid var(--line);border-radius:8px;padding:10px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#040722;border-bottom:2px solid var(--line)}
+header .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between;padding-block:10px;flex-wrap:wrap}
+header h1{font-size:32px;letter-spacing:.5px}header h1 span{color:var(--gold)}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button{background:transparent;color:var(--mute);border:2px solid transparent}
+nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
+</style>
+<header><div class="wrap">
+  <h1>Study <span>challenge</span></h1>
+  <nav>
+    <button data-go="home" aria-current="true">Home</button>
+    <button data-go="jeop">Jeopardy</button>
+    <button data-go="mill">Millionaire</button>
+    <button data-go="make">Make a challenge</button>
+  </nav>
+</div></header>
+
+<style>
+#home .hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;padding-block:24px}
+.card{border-radius:18px;padding:26px;display:flex;flex-direction:column;gap:12px;min-height:300px;position:relative;overflow:hidden}
+.card h2{font-size:46px}.card p{margin:0;color:#e5e8ff;max-width:46ch}
+.card .set{font-size:15px;color:#fff;opacity:.85}
+.card button{align-self:flex-start;margin-top:auto}
+.jcard{background:var(--jb)}
+.jcard .mini{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:330px}
+.jcard .mini i{background:#0718a8;border:2px solid #000a;font:normal 18px Anton,sans-serif;color:var(--gold);text-align:center;padding:4px 0}
+.mcard{background:radial-gradient(circle at 75% 30%,#24409e,#0b1450 70%)}
+.mcard .ring{position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;border:14px solid #ffffff14;box-shadow:0 0 0 30px #ffffff0a}
+.mcard .pill{display:inline-block;border:2px solid #9fb3ff;border-radius:999px;padding:4px 18px;margin:2px 4px 2px 0;font-family:"Barlow Condensed";font-size:18px}
+.load{background:var(--panel);border-radius:18px;padding:20px;margin-bottom:28px;display:grid;gap:10px}
+.load .row{display:flex;gap:10px;flex-wrap:wrap}.load .row input{flex:1 1 260px}
+.note{font-size:14px;color:var(--mute)}
+.rules{background:var(--panel);border-radius:18px;padding:20px;margin-bottom:28px;display:grid;gap:12px}
+.rules h3{font-size:28px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.steps div{background:#0b1240;border-radius:12px;padding:14px}
+.steps b{display:block;font:30px Anton,sans-serif;color:var(--gold);margin-bottom:4px}
+.win{color:#7dffb3;font-weight:600}.lose{color:#ffb3b5;font-weight:600}
+.rules a.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:10px;text-decoration:none;font:700 21px "Barlow Condensed";justify-self:start}
+.rules p{margin:0}
+.load a.btn,.acts a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:10px;text-decoration:none;font:700 19px "Barlow Condensed"}
+.outcome{border-radius:14px;padding:18px;font-family:"Barlow Condensed";font-size:28px;font-weight:700;line-height:1.15}
+.outcome.w{background:#0d4a2c;border:2px solid var(--ok)}.outcome.l{background:#4a1214;border:2px solid var(--bad)}.outcome.p{background:var(--panel);border:2px solid var(--line)}
+.outcome small{display:block;font:500 17px Barlow,sans-serif;margin-top:6px}
+</style>
+<main>
+<section id="home" class="wrap">
+  <div class="hero">
+    <div class="card jcard">
+      <h2>Jeopardy</h2>
+      <div class="mini" aria-hidden="true"><i>$200</i><i>$200</i><i>$200</i><i>$200</i><i>$200</i><i>$400</i><i>$400</i><i>$400</i><i>$400</i><i>$400</i></div>
+      <p>Pick a category and a dollar amount, read the clue, and type your answer. Every answer is checked and recorded.</p>
+      <div class="set" id="jSetName"></div>
+      <button class="btn" data-play="jeop">Play Jeopardy</button>
+    </div>
+    <div class="card mcard">
+      <div class="ring"></div>
+      <h2>Who Wants to Be a Millionaire?</h2>
+      <div><span class="pill">A</span><span class="pill">B</span><span class="pill">C</span><span class="pill">D</span></div>
+      <p>Climb 16 questions to $1,000,000. One wrong answer ends the game. You get one 50:50 lifeline.</p>
+      <div class="set" id="mSetName"></div>
+      <button class="btn" data-play="mill">Play Millionaire</button>
+    </div>
+  </div>
+  <div class="load">
+    <h3 style="font-size:26px">Got a challenge from a classmate?</h3>
+    <div class="row">
+      <input id="codeIn" placeholder="Paste the challenge code here" aria-label="Challenge code">
+      <button class="btn" id="codeLoad">Load challenge</button>
+    </div>
+    <div class="note" id="codeMsg">Loading a code swaps in your classmate's questions. Only finished challenges made by students on the class list will load.</div>
+  </div>
+  <div class="load" id="recBox">
+    <h3 style="font-size:26px">Check the leaderboard</h3>
+    <div class="row">
+      <div class="pick" id="recPick"></div>
+      <a class="btn hide" id="recGo" target="_blank" rel="noopener">Open my leaderboard</a>
+    </div>
+    <div class="note" id="recMsg">See your block's leaderboard: points, wins and losses as a player and as a game master. Points update after results are sent to your teacher.</div>
+  </div>
+  <div class="rules">
+    <h3>The points game: first to 3 points against 3 different people</h3>
+    <div class="steps">
+      <div><b>1</b>Make a challenge and send your code to classmates.</div>
+      <div><b>2</b>Play a classmate's challenge. <span class="win">Win</span> and you take a point from them: you +1, they −1.</div>
+      <div><b>3</b><span class="lose">Lose</span> and they take a point from you: they +1, you −1.</div>
+      <div><b>4</b>Reach 3 points after playing 3 different classmates and you've won the game.</div>
+      <div><b>5</b><span class="lose">Locked</span> at 3 points: you can't play classmates' challenges, but they can still play yours. If someone beats your challenge, they take a point and you're back in.</div>
+    </div>
+    <p class="note" id="winRule"></p>
+    <p class="note">Only your first try at each classmate's challenge counts, and games you play while locked don't count. Playing your own challenge is practice and doesn't change points. Results are checked against your school Google account, so a game sent under someone else's name doesn't count.</p>
+    <a class="btn hide" id="boardLink" target="_blank" rel="noopener">See the leaderboard</a>
+  </div>
+</section>
+
+<style>
+.gamebar{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;padding-block:14px}
+.gamebar .who{font-family:"Barlow Condensed";font-size:22px}
+.gamebar .score{font:28px Anton,sans-serif;color:var(--gold);margin-left:auto}
+#jeop{padding-bottom:30px}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;background:#000;padding:6px;border-radius:10px}
+.board .cat,.board .tile{background:var(--jb);display:flex;align-items:center;justify-content:center;text-align:center;border-radius:4px}
+.board .cat{font-family:"Barlow Condensed";font-weight:700;font-size:clamp(14px,2.2vw,24px);text-transform:uppercase;padding:12px 6px;min-height:84px;line-height:1.05}
+.board .tile{font:clamp(24px,5vw,56px) Anton,sans-serif;color:var(--gold);min-height:clamp(64px,11vw,120px);border:0;text-shadow:3px 3px 0 #000;padding:0}
+.board .tile:hover{background:#2236ff}
+.board .tile.done{background:#061078;color:transparent;text-shadow:none;cursor:default;position:relative}
+.board .tile.done::after{content:attr(data-r);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:22px "Barlow Condensed";color:#8a95d8}
+.clue{position:fixed;inset:0;background:var(--jb);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:18px;text-align:center}
+.clue .tag{font-family:"Barlow Condensed";font-size:22px;color:var(--gold)}
+.clue .q{font-family:"Barlow Condensed";font-weight:700;font-size:clamp(26px,4.4vw,52px);line-height:1.1;max-width:28ch;text-transform:uppercase;text-shadow:3px 3px 0 #000}
+.clue form{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:min(640px,100%)}
+.clue form input{flex:1 1 280px;font-size:20px}
+.verdict{font-family:"Barlow Condensed";font-size:30px;font-weight:700}
+.verdict.ok{color:#7dffb3}.verdict.bad{color:#ffb3b5}
+.verdict small{display:block;font-size:22px;color:#fff;font-weight:500}
+</style>
+<section id="jeop" class="wrap hide">
+  <div class="gamebar">
+    <div class="who" id="jWho"></div>
+    <div class="score" id="jScore">$0</div>
+    <button class="ghost" id="jFinish">Finish &amp; see results</button>
+  </div>
+  <div class="board" id="board"></div>
+</section>
+<div class="clue hide" id="clue" role="dialog" aria-modal="true" aria-labelledby="clueQ">
+  <div class="tag" id="clueTag"></div>
+  <div class="q" id="clueQ"></div>
+  <form id="clueForm">
+    <input id="clueIn" autocomplete="off" placeholder="Who is… / What is…" aria-label="Your answer">
+    <button class="btn">Submit</button>
+  </form>
+  <div class="verdict hide" id="clueV"></div>
+  <button class="btn hide" id="clueNext">Back to the board</button>
+</div>
+
+<style>
+#mill{padding-bottom:30px}
+.mstage{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:18px;align-items:start}
+@media(max-width:760px){.mstage{grid-template-columns:1fr}.ladder{order:-1;display:flex!important;overflow-x:auto;gap:6px}.ladder li{flex:none}}
+.mq{background:radial-gradient(ellipse at 50% 0,#22379a,#0b1450 75%);border-radius:18px;padding:22px;display:grid;gap:18px}
+.qbox{border:3px solid #9fb3ff;border-radius:999px;padding:22px 30px;text-align:center;font-size:clamp(19px,2.6vw,26px);font-weight:600;background:#050a30}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:560px){.answers{grid-template-columns:1fr}}
+.ans{background:#050a30;color:var(--ink);border:3px solid #9fb3ff;border-radius:999px;text-align:left;font-family:Barlow;font-weight:600;font-size:18px;padding:12px 22px;min-height:58px}
+.ans b{color:var(--lock);margin-right:8px;font-family:"Barlow Condensed";font-size:21px}
+.ans:hover:not(:disabled){background:#14227a}
+.ans.lock{background:var(--lock);color:#000;border-color:#ffd08a}.ans.lock b{color:#000}
+.ans.right{background:var(--ok);border-color:#a6ffcf;color:#00210f}.ans.right b{color:#00210f}
+.ans.wrong{background:var(--bad);border-color:#ffc2c4}
+.ans.gone{visibility:hidden}
+.life{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.life button{border-radius:999px;background:#050a30;color:var(--ink);border:2px solid #9fb3ff}
+.life button:disabled{opacity:.35;text-decoration:line-through}
+.ladder{list-style:none;margin:0;padding:10px;background:#050a30;border-radius:14px;display:flex;flex-direction:column-reverse;gap:2px}
+.ladder li{display:flex;justify-content:space-between;padding:3px 12px;border-radius:999px;font-family:"Barlow Condensed";font-size:19px;color:var(--lock)}
+.ladder li span{color:var(--mute);margin-right:10px}
+.ladder li.safe{color:#fff}
+.ladder li.now{background:var(--lock);color:#000}.ladder li.now span{color:#000}
+.ladder li.won{color:#6b77c4}
+.ladder li.goal{box-shadow:inset 0 0 0 2px var(--ok)}
+</style>
+<section id="mill" class="wrap hide">
+  <div class="gamebar">
+    <div class="who" id="mWho"></div>
+    <div class="score" id="mScore">$0</div>
+  </div>
+  <div class="mstage">
+    <div class="mq">
+      <div class="qbox" id="mQ"></div>
+      <div class="answers" id="mA"></div>
+      <div class="life"><button id="fifty">50:50</button><span class="note" id="mMsg"></span></div>
+    </div>
+    <ol class="ladder" id="ladder"></ol>
+  </div>
+</section>
+
+<style>
+#results{padding-block:24px 40px;display:grid;gap:18px}
+#results .big{font:clamp(40px,7vw,72px) Anton,sans-serif;color:var(--gold)}
+.rlist{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.rlist li{background:var(--panel);border-radius:10px;padding:12px 14px;border-left:6px solid var(--ok)}
+.rlist li.x{border-left-color:var(--bad)}
+.rlist .meta{font-size:14px;color:var(--mute)}
+.send{background:#12205e;border:2px solid var(--gold);border-radius:14px;padding:18px;display:grid;gap:10px}
+.send a.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:10px;text-decoration:none;font:700 21px "Barlow Condensed";justify-self:start}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+<section id="results" class="wrap hide">
+  <h2 style="font-size:44px" id="rTitle"></h2>
+  <div class="big" id="rScore"></div>
+  <div class="outcome" id="rOutcome"></div>
+  <div class="send" id="rSend"></div>
+  <ol class="rlist" id="rList"></ol>
+  <div class="acts"><button class="btn" id="rAgain">Play again</button><a class="btn hide" id="rRec" target="_blank" rel="noopener">See the leaderboard</a><button class="ghost" id="rHome">Home</button></div>
+</section>
+
+<style>
+#make{padding-block:22px 40px;display:grid;gap:16px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{background:var(--panel);color:var(--ink);border:2px solid var(--line)}
+.seg button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+details{background:var(--panel);border-radius:12px;padding:12px 14px}
+summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:22px;min-height:32px}
+.qrow{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.qrow:first-of-type{border-top:0}
+.qrow h4{margin:0;font-family:"Barlow Condensed";color:var(--gold);font-size:19px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}
+.share{background:#12205e;border-radius:14px;padding:16px;display:grid;gap:10px}
+.share textarea{min-height:90px;font-size:13px;word-break:break-all}
+</style>
+<section id="make" class="wrap hide">
+  <h2 style="font-size:44px">Make a challenge</h2>
+  <p class="note" style="margin:0;font-size:16px">Write your own questions and answers from the Rise and Fall of the Persian Empire slides. Fill in every box, then copy your challenge code and send it to a classmate. They paste it on the Home page and play, and their results go to your teacher. Your work saves in this browser as you type.</p>
+  <div class="seg" role="group" aria-label="Which game">
+    <button id="eJ" aria-pressed="true">Jeopardy</button>
+    <button id="eM" aria-pressed="false">Millionaire</button>
+  </div>
+  <div class="grid2">
+    <label>Challenge title<input id="eTitle" maxlength="80"></label>
+    <div><label>Made by</label><div class="pick" id="ePick"></div></div>
+  </div>
+  <div id="eBody"></div>
+  <div class="acts">
+    <button class="btn" id="eSave">Save &amp; play it</button>
+    <button class="ghost" id="eReset">Start over</button>
+  </div>
+  <div class="share">
+    <h3 style="font-size:24px">Challenge code</h3>
+    <textarea id="eCode" readonly aria-label="Challenge code"></textarea>
+    <div class="acts"><button class="btn" id="eCopy">Copy code</button><span class="note" id="eMsg"></span></div>
+  </div>
+</section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:#000b;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal form{background:var(--panel);border:2px solid var(--gold);border-radius:18px;padding:24px;display:grid;gap:14px;width:min(460px,100%)}
+.modal h3{font-size:32px}
+.pick{display:flex;gap:8px;flex-wrap:wrap}.pick select{flex:1 1 150px}
+.sugg{display:flex;flex-wrap:wrap;gap:6px}.sugg:empty{display:none}
+.sugg button{min-height:40px;font-size:17px;background:#0b1240;color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:0 14px}
+.note.ok{color:#7dffb3}.note.bad{color:#ffb3b5}
+</style>
+<div class="modal hide" id="who" role="dialog" aria-modal="true" aria-labelledby="whoH">
+  <form id="whoForm">
+    <h3 id="whoH">Who's playing?</h3>
+    <div class="note" id="whoSet"></div>
+    <div><label>Your block and name</label><div class="pick" id="pPick"></div></div>
+    <div class="note" id="pCheck">Choose your block, then your name.</div>
+    <div class="outcome p" id="whoMode" style="font-size:21px"></div>
+    <div class="note hide" id="whoLock">If you have 3 points, you're locked and this game won't count. <a id="whoRec" target="_blank" rel="noopener" style="color:var(--gold)">Check the leaderboard</a> before you play.</div>
+    <div class="acts"><button class="btn">Start</button><button type="button" class="ghost" id="whoCancel">Cancel</button></div>
+  </form>
+</div>
+
+<script>
+{
+/* Teacher: paste your Google Form pre-filled link here (with PLAYER, CHALLENGER, GAME, SCORE, MISSED, DETAILS, WINNER, LOSER as the pre-filled answers). */
+/* Teacher: the web app URL of the scoreboard's Apps Script (Deploy > Web app). */
+const SEND = "";
+/* Teacher: paste a view-only link to your scoreboard sheet here to show a scoreboard button. */
+const SCOREBOARD = "https://docs.google.com/spreadsheets/d/1MfbDp6-HeBayLH3rSNehhwY2ivTjxguPIGkBNgy50uY/edit";
+/* What counts as a win */
+const J_WIN = 14;   /* Jeopardy: correct answers out of 20 */
+const M_WIN = 10;   /* Millionaire: questions answered correctly out of 16 */
+const nm = s => String(s||"").trim().replace(/\s+/g," ").toLowerCase().replace(/(^|[\s'-])\p{L}/gu, c => c.toUpperCase());
+const CLASS = nm("Class set");
+/* Students by block (first names only; a last initial where a block has two with the same first name). */
+const BLOCKS = {"1": ["Christian", "Khalil", "Gabe", "Grant", "Sebastian", "Christopher", "Cameron", "Peter D.", "Princly", "Alex", "JP G.", "Colton", "David", "Xavier", "Austin", "Zach", "Jordyn", "Peter P.", "Daniel", "Landon R.", "Landon S.", "Logan", "JP S.", "Tim", "Teddy", "Ethan", "Vince"], "4": ["Nassir", "Erick", "Damian", "Matthew", "Kyonta", "Tommy", "Damir", "Braxton", "Semaj", "Davion", "Santi", "Andy", "Emmanuel", "Chris", "Elijah", "Jacob", "Micaiah", "Jenaro", "Brayden", "Roman", "Nate", "Xavier Simm.", "Xavier Simp.", "Jackson", "Ryan", "Lee", "Garrett"], "6": ["Zion A.", "Jonathan", "Cameron", "Chase", "Trey", "Joseph", "Ethan", "Andre", "Mark", "Benjamin", "Evan", "Darrien", "Miles", "Zion J.", "Saleem", "Xavier", "Giani", "Steven", "Santiago", "Mason", "Josh", "Trayvon", "Samuel", "Henry", "Jack", "Kempton"]};
+const IDS = new Set(Object.entries(BLOCKS).flatMap(([b, a]) => a.map(n => `${n} (Block ${b})`)));
+const lookup = v => IDS.has(String(v || "")) ? String(v) : null;
+const blockOf = id => (String(id || "").match(/\(Block (\d)\)$/) || [])[1] || "";
+function picker(el, onChange){
+  el.innerHTML = `<select aria-label="Your block"><option value="">Block…</option>${Object.keys(BLOCKS).map(b => `<option value="${b}">Block ${b}</option>`).join("")}</select><select aria-label="Your name" disabled><option value="">Your name…</option></select>`;
+  const [b, n] = el.querySelectorAll("select");
+  const fill = () => { n.innerHTML = `<option value="">Your name…</option>` + (BLOCKS[b.value] || []).map(x => `<option>${esc(x)}</option>`).join(""); n.disabled = !b.value; };
+  b.addEventListener("change", () => { fill(); onChange(); });
+  n.addEventListener("change", onChange);
+  return {
+    get value(){ return b.value && n.value ? `${n.value} (Block ${b.value})` : ""; },
+    set value(id){ const m = String(id || "").match(/^(.*) \(Block (\d)\)$/); b.value = m ? m[2] : ""; fill(); n.value = m ? m[1] : ""; },
+    focus(){ (b.value ? n : b).focus(); }
+  };
+}
+let pP, rP, eP;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "$" + Number(n).toLocaleString("en-US");
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+const LADDER = [100,200,300,400,500,1000,2000,4000,8000,16000,32000,64000,125000,250000,500000,1000000];
+const blankJ = () => ({title:"", author:"", cats:Array.from({length:5}, () => ({name:"", clues:Array.from({length:4}, () => ({q:"", a:"", k:""}))}))});
+const blankM = () => ({title:"", author:"", qs:Array.from({length:16}, () => ({q:"", c:["","","",""], r:0}))});
+const full = (g, x) => g === "j"
+  ? x.cats.every(c => c.name && c.clues.every(q => q.q && q.a))
+  : x.qs.every(q => q.q && q.c.every(Boolean));
+const blanks = (g, x) => g === "j"
+  ? x.cats.reduce((n, c) => n + !c.name + c.clues.reduce((m, q) => m + !q.q + !q.a, 0), 0)
+  : x.qs.reduce((n, q) => n + !q.q + q.c.filter(v => !v).length, 0);
+/* J and M are the challenges loaded to play (a classmate's, or your own to test). */
+let J = store.get("sc_j3"), M = store.get("sc_m3");
+const draft = { j: store.get("sc_jd") || blankJ(), m: store.get("sc_md") || blankM() };
+
+/* ---------- navigation ---------- */
+const views = ["home","jeop","mill","make","results"];
+function show(id){
+  views.forEach(v => $("#"+v).classList.toggle("hide", v !== id));
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-current", b.dataset.go === id || (id==="results" && b.dataset.go===last.view)));
+  window.scrollTo(0,0);
+}
+function setNames(){
+  $("#jSetName").textContent = J ? `Loaded: "${J.title}" by ${J.author}` : "No challenge loaded yet. Paste a classmate's code below, or make your own.";
+  $("#mSetName").textContent = M ? `Loaded: "${M.title}" by ${M.author}` : "No challenge loaded yet. Paste a classmate's code below, or make your own.";
+}
+let player = {name:"", chal:""}, pending = null, last = {view:"home"};
+function ask(game){
+  const s = game === "jeop" ? J : M;
+  if (!s) {
+    show("home");
+    $("#codeMsg").textContent = `To play ${game==="jeop"?"Jeopardy":"Millionaire"}, paste a classmate's challenge code here, or go to Make a challenge and write your own.`;
+    $("#codeIn").focus(); return;
+  }
+  pending = game;
+  $("#whoSet").textContent = `${game==="jeop"?"Jeopardy":"Millionaire"}: ${s.title} (made by ${s.author})`;
+  pP.value = player.name;
+  whoMode();
+  $("#who").classList.remove("hide"); pP.focus();
+}
+function isRanked(setObj, name){
+  const a = lookup(setObj.author);
+  return !!a && (!name || lookup(name) !== a);
+}
+function whoMode(){
+  const s = pending === "jeop" ? J : M, name = pP.value, el = $("#whoMode");
+  const rule = pending === "jeop" ? `Get ${J_WIN} of 20 right to win.` : `Answer ${M_WIN} questions correctly to win.`;
+  const me = lookup(name), op = lookup(s.author);
+  if (!op) el.textContent = "Practice round: points don't change. " + rule;
+  else if (me && me === op) el.textContent = "This is your own challenge, so it's practice only. " + rule;
+  else el.textContent = `Points round against ${op}. ${rule} Win: you +1, ${op} −1. Lose: ${op} +1, you −1.`;
+  const ranked = op && !(me && me === op), ru = me ? recUrl(me) : SCOREBOARD;
+  $("#whoLock").classList.toggle("hide", !ranked || !ru); if (ru) $("#whoRec").href = ru;
+  const chk = $("#pCheck");
+  if (me) { chk.className = "note ok"; chk.textContent = "✓ Playing as " + me + ". Results are checked against your school Google account."; }
+  else { chk.className = "note"; chk.textContent = "Choose your block, then your name."; }
+}
+function drawSugg(box, list, input, after){
+  const b = $(box); b.innerHTML = list.map(() => `<button type="button"></button>`).join("");
+  [...b.children].forEach((btn, i) => { btn.textContent = list[i]; btn.addEventListener("click", () => { $(input).value = list[i]; after(); $(input).focus(); }); });
+}
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+  const g = b.dataset.go;
+  if (g === "jeop" || g === "mill") ask(g); else { if (g==="make") openEditor(); show(g); }
+}));
+document.querySelectorAll("[data-play]").forEach(b => b.addEventListener("click", () => ask(b.dataset.play)));
+$("#whoCancel").addEventListener("click", () => $("#who").classList.add("hide"));
+$("#whoForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const s = pending === "jeop" ? J : M;
+  const me = lookup(pP.value);
+  if (!me) { whoMode(); pP.focus(); return; }
+  player = {name: me, chal: isRanked(s, me) ? lookup(s.author) : ""};
+  rP.value = me; recUpdate();
+  $("#who").classList.add("hide");
+  pending === "jeop" ? startJ() : startM();
+});
+
+/* ---------- answer checking ---------- */
+const norm = s => String(s||"").toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9]+/g," ").trim()
+  .replace(/^(what|who|where|when) (is|are|was|were) /,"").replace(/^(the|a|an) /,"");
+function correct(typed, clue){
+  const n = " " + norm(typed) + " ";
+  if (n.trim() === "") return false;
+  let alts = String(clue.k||"").split("|").map(norm).filter(Boolean);
+  if (!alts.length) alts = [norm(clue.a)];
+  if (alts.some(a => n.includes(" " + a + " "))) return true;
+  const words = n.trim().split(" ");
+  return alts.some(a => {
+    const len = a.replace(/ /g,"").length, tol = len >= 9 ? 2 : len >= 7 ? 1 : 0;
+    if (!tol) return false;
+    const w = a.split(" ").length;
+    for (let i = 0; i + w <= words.length; i++) if (lev(words.slice(i, i + w).join(" "), a) <= tol) return true;
+    return false;
+  });
+}
+function lev(x, y){
+  const d = Array.from({length: y.length + 1}, (_, j) => j);
+  for (let i = 1; i <= x.length; i++) {
+    let prev = d[0]; d[0] = i;
+    for (let j = 1; j <= y.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j-1] + 1, prev + (x[i-1] === y[j-1] ? 0 : 1)); prev = t; }
+  }
+  return d[y.length];
+}
+
+/* ---------- Jeopardy ---------- */
+let jg;
+function startJ(){
+  jg = {score:0, log:[], done:{}};
+  $("#jWho").textContent = player.name + (player.chal ? ` vs. ${player.chal}` : " · practice") + ` · need ${J_WIN} right to win`;
+  drawBoard(); $("#jScore").textContent = money(0); last.view = "jeop"; show("jeop");
+}
+function drawBoard(){
+  const cats = J.cats;
+  let h = cats.map(c => `<div class="cat">${esc(c.name)}</div>`).join("");
+  for (let r = 0; r < 4; r++) h += cats.map((c, ci) => {
+    const id = ci + "-" + r, d = jg.done[id];
+    return d ? `<button class="tile done" disabled data-r="${d}" aria-label="Answered">$${(r+1)*200}</button>`
+             : `<button class="tile" data-id="${id}">$${(r+1)*200}</button>`;
+  }).join("");
+  $("#board").innerHTML = h;
+}
+$("#board").addEventListener("click", e => {
+  const t = e.target.closest(".tile[data-id]"); if (!t) return;
+  const [ci, r] = t.dataset.id.split("-").map(Number), c = J.cats[ci], clue = c.clues[r];
+  jg.cur = {id:t.dataset.id, ci, r, clue, value:(r+1)*200, cat:c.name};
+  $("#clueTag").textContent = `${c.name} for ${money((r+1)*200)}`;
+  $("#clueQ").textContent = clue.q;
+  $("#clueIn").value = ""; $("#clueForm").classList.remove("hide");
+  $("#clueV").classList.add("hide"); $("#clueNext").classList.add("hide");
+  $("#clue").classList.remove("hide"); $("#clueIn").focus();
+});
+$("#clueForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const c = jg.cur, given = $("#clueIn").value.trim(), ok = correct(given, c.clue);
+  if (ok) jg.score += c.value;
+  jg.done[c.id] = ok ? "✓ correct" : "✗ missed";
+  jg.log.push({label:`${c.cat} ${money(c.value)}`, q:c.clue.q, given: given || "(no answer)", right:c.clue.a, ok});
+  const v = $("#clueV");
+  v.className = "verdict " + (ok ? "ok" : "bad");
+  v.innerHTML = (ok ? "Correct!" : "Not quite.") + `<small></small>`;
+  v.querySelector("small").textContent = "Answer: " + c.clue.a;
+  $("#clueForm").classList.add("hide"); $("#clueNext").classList.remove("hide"); $("#clueNext").focus();
+  $("#jScore").textContent = money(jg.score);
+});
+$("#clueNext").addEventListener("click", () => {
+  $("#clue").classList.add("hide"); drawBoard();
+  if (jg.log.length === 20) finishJ();
+});
+$("#jFinish").addEventListener("click", () => finishJ());
+function finishJ(){
+  const n = jg.log.filter(x => x.ok).length;
+  results({game:"Jeopardy", set:J, win: n >= J_WIN, need:`${J_WIN} of 20 right`, score:`${money(jg.score)} · ${n} of ${jg.log.length} correct (${20 - jg.log.length} not tried)`, big:money(jg.score), items:jg.log});
+}
+
+/* ---------- Millionaire ---------- */
+let mg;
+function startM(){
+  mg = {i:0, log:[], fifty:false, busy:false};
+  $("#mWho").textContent = player.name + (player.chal ? ` vs. ${player.chal}` : " · practice") + ` · answer ${M_WIN} right to win`;
+  $("#fifty").disabled = false; last.view = "mill"; show("mill"); drawM();
+}
+function drawM(){
+  const q = M.qs[mg.i];
+  $("#mQ").textContent = q.q;
+  $("#mA").innerHTML = q.c.map((c, k) => `<button class="ans" data-k="${k}"><b>${"ABCD"[k]}:</b><span></span></button>`).join("");
+  $("#mA").querySelectorAll(".ans span").forEach((s, k) => s.textContent = q.c[k]);
+  $("#ladder").innerHTML = LADDER.map((v, k) => `<li class="${k===mg.i?"now":k<mg.i?"won":""} ${[4,9,15].includes(k)?"safe":""} ${k===M_WIN-1?"goal":""}"><span>${k+1}</span>${money(v)}${k===M_WIN-1?" · win":""}</li>`).join("");
+  $("#mScore").textContent = money(mg.i ? LADDER[mg.i-1] : 0);
+  $("#mMsg").textContent = `Question ${mg.i+1} of ${M.qs.length} for ${money(LADDER[mg.i])}`;
+  mg.busy = false;
+}
+$("#mA").addEventListener("click", e => {
+  const b = e.target.closest(".ans"); if (!b || mg.busy) return;
+  mg.busy = true;
+  const q = M.qs[mg.i], k = +b.dataset.k, ok = k === +q.r, btns = [...$("#mA").children];
+  btns.forEach(x => x.disabled = true); b.classList.add("lock");
+  mg.log.push({label:`Q${mg.i+1} for ${money(LADDER[mg.i])}`, q:q.q, given:`${"ABCD"[k]}: ${q.c[k]}`, right:`${"ABCD"[q.r]}: ${q.c[q.r]}`, ok});
+  setTimeout(() => {
+    b.classList.remove("lock"); btns[q.r].classList.add("right"); if (!ok) b.classList.add("wrong");
+    setTimeout(() => {
+      if (ok && mg.i < M.qs.length - 1) { mg.i++; drawM(); }
+      else finishM(ok);
+    }, ok ? 1100 : 2000);
+  }, 900);
+});
+$("#fifty").addEventListener("click", () => {
+  if (mg.fifty || mg.busy) return;
+  mg.fifty = true; $("#fifty").disabled = true;
+  const r = +M.qs[mg.i].r, wrong = [0,1,2,3].filter(k => k !== r).sort(() => Math.random() - .5).slice(0,2);
+  wrong.forEach(k => { const b = $("#mA").children[k]; b.classList.add("gone"); b.disabled = true; });
+  mg.log.fiftyAt = mg.i + 1;
+});
+function finishM(allRight){
+  const reached = allRight ? LADDER[M.qs.length-1] : (mg.i ? LADDER[mg.i-1] : 0);
+  const n = mg.log.filter(x => x.ok).length;
+  results({game:"Millionaire", set:M, win: n >= M_WIN, need:`${M_WIN} right`, big: allRight ? "MILLIONAIRE!" : money(reached),
+    score:`${money(reached)} · ${n} of ${M.qs.length} correct` + (mg.fifty ? ` · used 50:50 on Q${mg.log.fiftyAt}` : ""), items:mg.log});
+}
+
+/* ---------- results ---------- */
+function results(r){
+  last.r = r;
+  const missed = r.items.filter(x => !x.ok);
+  $("#rTitle").textContent = `${player.name}'s ${r.game} results`;
+  $("#rScore").textContent = r.big;
+  $("#rList").innerHTML = r.items.map(x => `<li class="${x.ok?"":"x"}"><div class="meta"></div><div class="qq"></div><div class="aa"></div></li>`).join("");
+  [...$("#rList").children].forEach((li, i) => {
+    const x = r.items[i];
+    li.querySelector(".meta").textContent = `${x.ok ? "✓ Correct" : "✗ Missed"} · ${x.label}`;
+    li.querySelector(".qq").textContent = x.q;
+    li.querySelector(".aa").textContent = x.ok ? `Answer: ${x.right}` : `You said: ${x.given} · Answer: ${x.right}`;
+  });
+  const o = $("#rOutcome"), c = player.chal;
+  let winner = "Practice", loser = "Practice";
+  if (!c) { o.className = "outcome p"; o.innerHTML = `Practice round: no points changed.<small></small>`; o.querySelector("small").textContent = `You needed ${r.need} to win. Load a classmate's challenge to play for points.`; }
+  else if (r.win) { winner = player.name; loser = c; o.className = "outcome w"; o.innerHTML = `You beat ${esc(c)}'s challenge! You +1, ${esc(c)} −1.<small>Send your results so the point counts.</small>`; }
+  else { winner = c; loser = player.name; o.className = "outcome l"; o.innerHTML = `${esc(c)}'s challenge beat you. ${esc(c)} +1, you −1.<small></small>`; o.querySelector("small").textContent = `You needed ${r.need} to win. Send your results anyway: every round has to be reported.`; }
+  const fields = {
+    PLAYER: player.name, CHALLENGER: c || "(own challenge, practice)", WINNER: winner, LOSER: loser,
+    GAME: `${r.game}: ${r.set.title} (made by ${r.set.author})`, SCORE: r.score,
+    MISSED: missed.length ? missed.map(x => x.label).join("; ") : "None",
+    DETAILS: r.items.map((x,i) => `${i+1}. ${x.ok?"✓":"✗"} ${x.label}${x.ok?"":` (said: ${x.given})`}`).join(" | ").slice(0,1500)
+  };
+  last.text = Object.entries(fields).map(([k,v]) => `${k}: ${v}`).join("\n");
+  const s = $("#rSend");
+  if (SEND) {
+    const q = new URLSearchParams({Player: fields.PLAYER, Challenger: fields.CHALLENGER, Game: fields.GAME, Score: fields.SCORE,
+      Missed: fields.MISSED, Details: fields.DETAILS, Winner: fields.WINNER, Loser: fields.LOSER, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8)});
+    s.innerHTML = `<h3 style="font-size:26px">Send your results to your teacher</h3><div class="note">Opens a page that saves this round to your teacher's scoreboard. Be signed in to your DeMatha Google account. Points count only when your account matches the name you played as.</div><a class="btn" target="_blank" rel="noopener">Send results</a>`;
+    s.querySelector("a").href = SEND + "?" + q.toString();
+  } else {
+    s.innerHTML = `<h3 style="font-size:26px">Send your results to your teacher</h3><div class="note">Your teacher hasn't connected the scoreboard yet. Copy your results and send them the way your teacher asks.</div><div class="acts"><button class="btn" id="rCopy">Copy my results</button><span class="note" id="rCopied"></span></div>`;
+    $("#rCopy").addEventListener("click", () => copy(last.text, "#rCopied"));
+  }
+  const rr = recUrl(player.name);
+  $("#rRec").classList.toggle("hide", !rr); if (rr) $("#rRec").href = rr;
+  show("results");
+}
+function recUrl(name){
+  const cols = {"1": "A2:E120", "4": "G2:K120", "6": "M2:Q120"}[blockOf(lookup(name))];
+  return SCOREBOARD && cols ? `${SCOREBOARD}#gid=3&range=${cols}` : "";
+}
+function recUpdate(){
+  const me = lookup(rP.value), a = $("#recGo"), m = $("#recMsg");
+  a.classList.toggle("hide", !me);
+  if (me) { a.href = recUrl(me); m.className = "note ok"; m.textContent = `✓ ${me}: your block's leaderboard opens in a new tab. You're listed by first name once you have points. Points update after results are sent to your teacher.`; }
+  else { m.className = "note"; m.textContent = "See your block's leaderboard: points, wins and losses as a player and as a game master. Points update after results are sent to your teacher."; }
+}
+async function copy(t, msgSel){
+  try { await navigator.clipboard.writeText(t); $(msgSel).textContent = "Copied."; }
+  catch(e){ $(msgSel).textContent = "Couldn't copy automatically. Select the text and copy it."; }
+}
+$("#rAgain").addEventListener("click", () => ask(last.view));
+$("#rHome").addEventListener("click", () => show("home"));
+
+/* ---------- challenge codes ---------- */
+const enc = o => "SC1." + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+function dec(code){
+  try {
+    const o = JSON.parse(decodeURIComponent(escape(atob(code.trim().replace(/^SC1\./,"")))));
+    if (o.g === "j" && Array.isArray(o.s?.cats) && o.s.cats.length === 5 && o.s.cats.every(c => Array.isArray(c.clues) && c.clues.length === 4)) return o;
+    if (o.g === "m" && Array.isArray(o.s?.qs) && o.s.qs.length === 16 && o.s.qs.every(q => Array.isArray(q.c) && q.c.length === 4)) return o;
+  } catch(e){}
+  return null;
+}
+$("#codeLoad").addEventListener("click", () => {
+  const o = dec($("#codeIn").value);
+  if (!o) { $("#codeMsg").textContent = "That code didn't work. Check that you copied the whole thing."; return; }
+  const who = lookup(o.s.author);
+  if (!who) { $("#codeMsg").textContent = "This challenge wasn't made by a student on the class list, so it can't be played here."; return; }
+  o.s.author = who;
+  if (!full(o.g, o.s)) { $("#codeMsg").textContent = "That challenge has empty questions, so it can't be played. Ask your classmate to finish it."; return; }
+  if (o.g === "j") { J = o.s; store.set("sc_j3", J); } else { M = o.s; store.set("sc_m3", M); }
+  setNames(); $("#codeIn").value = "";
+  $("#codeMsg").textContent = `Loaded "${o.s.title}" by ${o.s.author}. Press Play ${o.g==="j"?"Jeopardy":"Millionaire"} to start.`;
+});
+
+/* ---------- editor ---------- */
+let eg = "j", wipe = false;
+function openEditor(){ drawEditor(); }
+function drawEditor(){
+  $("#eJ").setAttribute("aria-pressed", eg==="j"); $("#eM").setAttribute("aria-pressed", eg==="m");
+  const s = draft[eg];
+  $("#eTitle").value = s.title; eP.value = s.author;
+  if (eg === "j") {
+    const ph = ["e.g. Cyrus the Great","e.g. Running the empire","e.g. Wars with Greece","e.g. Darius I","e.g. The fall of Persia"];
+    $("#eBody").innerHTML = s.cats.map((c, ci) => `<details ${ci===0?"open":""}><summary>Category ${ci+1}: <span class="cn">${esc(c.name)}</span></summary>
+      <label>Category name<input data-c="${ci}" value="${esc(c.name)}" maxlength="40" placeholder="${ph[ci]}"></label>
+      ${c.clues.map((q, r) => `<div class="qrow"><h4>$${(r+1)*200}${r===0?" · easiest":r===3?" · hardest":""}</h4>
+        <label>Clue (write it as a statement)<textarea data-c="${ci}" data-r="${r}" data-f="q" rows="2" placeholder="${ci+r===0?"e.g. This 1,600-mile highway had relay stations for messengers.":""}">${esc(q.q)}</textarea></label>
+        <div class="opts"><label>Correct answer<input data-c="${ci}" data-r="${r}" data-f="a" value="${esc(q.a)}" placeholder="${ci+r===0?"e.g. What is the Royal Road?":""}"></label>
+        <label>Other answers that count (optional, separate with |)<input data-c="${ci}" data-r="${r}" data-f="k" value="${esc(q.k)}" placeholder="${ci+r===0?"e.g. royal road":""}"></label></div></div>`).join("")}
+    </details>`).join("");
+  } else {
+    $("#eBody").innerHTML = `<details open><summary>16 questions, easiest to hardest</summary>${s.qs.map((q, i) => `<div class="qrow"><h4>Question ${i+1} · ${money(LADDER[i])}</h4>
+      <label>Question<textarea data-i="${i}" data-f="q" rows="2" placeholder="${i===0?"e.g. What was a satrap?":""}">${esc(q.q)}</textarea></label>
+      <div class="opts">${q.c.map((c, k) => `<label>${"ABCD"[k]}<input data-i="${i}" data-k="${k}" value="${esc(c)}"></label>`).join("")}
+      <label>Correct answer<select data-i="${i}" data-f="r">${[0,1,2,3].map(k => `<option value="${k}" ${+q.r===k?"selected":""}>${"ABCD"[k]}</option>`).join("")}</select></label></div></div>`).join("")}</details>`;
+  }
+  wipe = false; $("#eReset").textContent = "Start over"; $("#eMsg").textContent = "";
+  showCode(readEditor());
+}
+function readEditor(){
+  const title = $("#eTitle").value.trim(), typed = eP.value;
+  const v = sel => ($(sel)?.value || "").trim();
+  const x = eg === "j"
+    ? {cats: draft.j.cats.map((c, ci) => ({name: v(`input[data-c="${ci}"]:not([data-r])`),
+        clues: c.clues.map((q, r) => ({q: v(`[data-c="${ci}"][data-r="${r}"][data-f="q"]`), a: v(`[data-c="${ci}"][data-r="${r}"][data-f="a"]`), k: v(`[data-c="${ci}"][data-r="${r}"][data-f="k"]`)}))}))}
+    : {qs: draft.m.qs.map((q, i) => ({q: v(`[data-i="${i}"][data-f="q"]`), c:[0,1,2,3].map(k => v(`[data-i="${i}"][data-k="${k}"]`)), r:+v(`[data-i="${i}"][data-f="r"]`) || 0}))};
+  draft[eg] = {title, author: typed, ...x};
+  store.set(eg === "j" ? "sc_jd" : "sc_md", draft[eg]);
+  return {title: title || "My challenge", author: lookup(typed) || "", ...x};
+}
+$("#eBody").addEventListener("input", () => {
+  const s = readEditor(); showCode(s);
+  if (eg === "j") document.querySelectorAll("#eBody .cn").forEach((n, i) => n.textContent = s.cats[i].name);
+});
+$("#eBody").addEventListener("change", () => showCode(readEditor()));
+$("#eTitle").addEventListener("input", () => showCode(readEditor()));
+$("#eJ").addEventListener("click", () => { eg = "j"; drawEditor(); });
+$("#eM").addEventListener("click", () => { eg = "m"; drawEditor(); });
+$("#eSave").addEventListener("click", () => {
+  const s = readEditor();
+  if (!s.author) { $("#eMsg").textContent = "Choose your block and name in Made by first."; eP.focus(); return; }
+  if (!full(eg, s)) { $("#eMsg").textContent = `Fill in every box first: ${blanks(eg, s)} still empty.`; return; }
+  if (eg === "j") { J = s; store.set("sc_j3", J); } else { M = s; store.set("sc_m3", M); }
+  setNames(); ask(eg === "j" ? "jeop" : "mill");
+});
+$("#eReset").addEventListener("click", () => {
+  if (!wipe) { wipe = true; $("#eReset").textContent = "Click again to erase everything"; $("#eMsg").textContent = "This erases all the questions you wrote for this game."; return; }
+  draft[eg] = eg === "j" ? blankJ() : blankM();
+  store.set(eg === "j" ? "sc_jd" : "sc_md", draft[eg]);
+  drawEditor(); $("#eMsg").textContent = "Erased. You're starting with a blank challenge.";
+});
+function showCode(s){
+  const ready = s.author && full(eg, s);
+  $("#eCode").value = ready ? enc({g:eg, s})
+    : !s.author ? "Choose your block and name in Made by to get your challenge code. Points from your challenge go to that name."
+    : `Your code appears when every box is filled in. ${blanks(eg, s)} still empty.`;
+  $("#eCopy").disabled = !ready;
+}
+$("#eCopy").addEventListener("click", () => copy($("#eCode").value, "#eMsg"));
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#who").classList.add("hide"); });
+
+$("#winRule").textContent = `What counts as a win: Jeopardy, at least ${J_WIN} of 20 clues right (clues you skip count as missed). Millionaire, at least ${M_WIN} questions right before your first miss.`;
+if (SCOREBOARD) { $("#boardLink").href = SCOREBOARD + "#gid=3"; $("#boardLink").classList.remove("hide"); }
+pP = picker($("#pPick"), () => whoMode());
+rP = picker($("#recPick"), () => recUpdate());
+eP = picker($("#ePick"), () => showCode(readEditor()));
+setNames();
+}
+</script>
+</body>
+</html>
