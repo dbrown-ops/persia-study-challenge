@@ -39,6 +39,7 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
     <button data-go="jeop">Jeopardy</button>
     <button data-go="mill">Millionaire</button>
     <button data-go="make">Make a challenge</button>
+    <button id="musicToggle" aria-pressed="true">Music: on</button>
   </nav>
 </div></header>
 
@@ -284,10 +285,27 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
   </form>
 </div>
 
+<style>
+#music{position:fixed;right:12px;bottom:12px;z-index:25;width:244px;background:#040722;border:2px solid var(--gold);border-radius:12px;padding:8px;display:grid;gap:6px;box-shadow:0 6px 24px #000a}
+#music .mt{font-size:13px;color:var(--mute);line-height:1.3}
+#music iframe{display:block;width:224px;height:200px;border:0;border-radius:6px}
+#music button{min-height:36px;font-size:16px;background:transparent;color:var(--ink);border:2px solid var(--line)}
+#musicToggle[aria-pressed=false]{color:var(--mute)}
+</style>
+<div id="music" class="hide" aria-label="Game music">
+  <div class="mt"></div>
+  <div class="mv"></div>
+  <button type="button" id="musicOff">Turn music off</button>
+</div>
 <script>
 {
 /* Teacher: paste your Google Form pre-filled link here (with PLAYER, CHALLENGER, GAME, SCORE, MISSED, DETAILS, WINNER, LOSER as the pre-filled answers). */
 /* Teacher: the web app URL of the scoreboard's Apps Script (Deploy > Web app). */
+/* Theme music: official YouTube uploads, shown in a small player while a game is on screen. */
+const MUSIC = {
+  jeop: {id: "YotNhHf364s", label: "Jeopardy! \u201cThink!\u201d music, from the official Jeopardy! YouTube channel"},
+  mill: {id: "HuviezuvYUI", label: "Who Wants to Be a Millionaire? Opening Theme, from the official soundtrack on YouTube"}
+};
 const SEND = "https://script.google.com/a/macros/dematha.org/s/AKfycbyyH0OnIDAheLhnCQdSxRrBXqABvbvYnOPpd5UueTvf3hk4z84aYdKrNaSiCqyUgw9Thg/exec";
 /* Teacher: paste a view-only link to your scoreboard sheet here to show a scoreboard button. */
 const SCOREBOARD = "https://docs.google.com/spreadsheets/d/1MfbDp6-HeBayLH3rSNehhwY2ivTjxguPIGkBNgy50uY/edit";
@@ -338,9 +356,29 @@ const draft = { j: store.get("sc_jd") || blankJ(), m: store.get("sc_md") || blan
 
 /* ---------- navigation ---------- */
 const views = ["home","jeop","mill","make","results"];
+let musicOn = true;
+function playMusic(g){
+  stopMusic();
+  const m = MUSIC[g]; if (!musicOn || !m) return;
+  const box = $("#music"), f = document.createElement("iframe");
+  box.querySelector(".mt").textContent = "Now playing: " + m.label;
+  f.title = m.label; f.allow = "autoplay; encrypted-media"; f.referrerPolicy = "strict-origin-when-cross-origin";
+  f.src = `https://www.youtube-nocookie.com/embed/${m.id}?autoplay=1&loop=1&playlist=${m.id}&rel=0&playsinline=1`;
+  box.querySelector(".mv").append(f);
+  box.classList.remove("hide");
+}
+function stopMusic(){ const b = $("#music"); b.querySelector(".mv").innerHTML = ""; b.classList.add("hide"); }
+function setMusic(on){
+  musicOn = on; store.set("sc_music", on);
+  const t = $("#musicToggle"); t.setAttribute("aria-pressed", on); t.textContent = on ? "Music: on" : "Music: off";
+  if (!on) stopMusic();
+  else if (!$("#jeop").classList.contains("hide")) playMusic("jeop");
+  else if (!$("#mill").classList.contains("hide")) playMusic("mill");
+}
 function show(id){
+  if (id !== "jeop" && id !== "mill") stopMusic();
   views.forEach(v => $("#"+v).classList.toggle("hide", v !== id));
-  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-current", b.dataset.go === id || (id==="results" && b.dataset.go===last.view)));
+  document.querySelectorAll("nav button[data-go]").forEach(b => b.setAttribute("aria-current", b.dataset.go === id || (id==="results" && b.dataset.go===last.view)));
   window.scrollTo(0,0);
 }
 function setNames(){
@@ -382,7 +420,7 @@ function drawSugg(box, list, input, after){
   const b = $(box); b.innerHTML = list.map(() => `<button type="button"></button>`).join("");
   [...b.children].forEach((btn, i) => { btn.textContent = list[i]; btn.addEventListener("click", () => { $(input).value = list[i]; after(); $(input).focus(); }); });
 }
-document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+document.querySelectorAll("nav button[data-go]").forEach(b => b.addEventListener("click", () => {
   const g = b.dataset.go;
   if (g === "jeop" || g === "mill") ask(g); else { if (g==="make") openEditor(); show(g); }
 }));
@@ -430,6 +468,7 @@ function lev(x, y){
 let jg;
 function startJ(){
   jg = {score:0, log:[], done:{}};
+  playMusic("jeop");
   $("#jWho").textContent = player.name + (player.chal ? ` vs. ${player.chal}` : " · practice") + ` · need ${J_WIN} right to win`;
   drawBoard(); $("#jScore").textContent = money(0); last.view = "jeop"; show("jeop");
 }
@@ -480,6 +519,7 @@ function finishJ(){
 let mg;
 function startM(){
   mg = {i:0, log:[], fifty:false, busy:false};
+  playMusic("mill");
   $("#mWho").textContent = player.name + (player.chal ? ` vs. ${player.chal}` : " · practice") + ` · answer ${M_WIN} right to win`;
   $("#fifty").disabled = false; last.view = "mill"; show("mill"); drawM();
 }
@@ -698,6 +738,9 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") $("#who").cl
 
 $("#winRule").textContent = `What counts as a win: Jeopardy, at least ${J_WIN} of 20 clues right (clues you skip count as missed). Millionaire, at least ${M_WIN} questions right before your first miss.`;
 if (SCOREBOARD) { $("#boardLink").href = SCOREBOARD + "#gid=3"; $("#boardLink").classList.remove("hide"); }
+$("#musicToggle").addEventListener("click", () => setMusic(!musicOn));
+$("#musicOff").addEventListener("click", () => setMusic(false));
+setMusic(store.get("sc_music") !== false);
 pP = picker($("#pPick"), () => whoMode());
 rP = picker($("#recPick"), () => recUpdate());
 eP = picker($("#ePick"), () => showCode(readEditor()));
