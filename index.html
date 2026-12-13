@@ -115,7 +115,7 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
       <div><b>5</b><span class="lose">Locked</span> at 3 points: you can't play classmates' challenges, but they can still play yours. If someone beats your challenge, they take a point and you're back in.</div>
     </div>
     <p class="note" id="winRule"></p>
-    <p class="note">Only your first try at each classmate's challenge counts, and games you play while locked don't count. Playing your own challenge is practice and doesn't change points. Results are checked against your school Google account, so a game sent under someone else's name doesn't count.</p>
+    <p class="note">Only your first try at each classmate's challenge counts, and games you play while locked don't count. Playing your own challenge is practice and doesn't change points. Results are checked against your school Google account, so a game sent under someone else's name doesn't count. Only registered challenges count, so register yours before you share it.</p>
     <a class="btn hide" id="boardLink" target="_blank" rel="noopener">See the leaderboard</a>
   </div>
 </section>
@@ -219,6 +219,7 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
   <div class="send" id="rSend"></div>
   <ol class="rlist" id="rList"></ol>
   <div class="acts"><button class="btn" id="rAgain">Play again</button><a class="btn hide" id="rRec" target="_blank" rel="noopener">See the leaderboard</a><button class="ghost" id="rHome">Home</button></div>
+  <div class="note bad" id="rWarn"></div>
 </section>
 
 <style>
@@ -256,7 +257,8 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
   <div class="share">
     <h3 style="font-size:24px">Challenge code</h3>
     <textarea id="eCode" readonly aria-label="Challenge code"></textarea>
-    <div class="acts"><button class="btn" id="eCopy">Copy code</button><span class="note" id="eMsg"></span></div>
+    <div class="acts"><a class="btn hide" id="eReg" target="_blank" rel="noopener">Register this challenge</a><button class="btn" id="eCopy">Copy code</button><span class="note" id="eMsg"></span></div>
+    <div class="note" id="eRegNote">Register your challenge before you share the code: games played on an unregistered challenge don't count. If you change any question after registering, register again.</div>
   </div>
 </section>
 </main>
@@ -521,7 +523,7 @@ function finishM(allRight){
 
 /* ---------- results ---------- */
 function results(r){
-  last.r = r;
+  last.r = r; last.sent = false; last.warned = false; $("#rWarn").textContent = "";
   const missed = r.items.filter(x => !x.ok);
   $("#rTitle").textContent = `${player.name}'s ${r.game} results`;
   $("#rScore").textContent = r.big;
@@ -547,9 +549,10 @@ function results(r){
   const s = $("#rSend");
   if (SEND) {
     const q = new URLSearchParams({Player: fields.PLAYER, Challenger: fields.CHALLENGER, Game: fields.GAME, Score: fields.SCORE,
-      Missed: fields.MISSED, Details: fields.DETAILS, Winner: fields.WINNER, Loser: fields.LOSER, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8)});
+      Missed: fields.MISSED, Details: fields.DETAILS, Winner: fields.WINNER, Loser: fields.LOSER, Challenge: r.set.fp || "", id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8)});
     s.innerHTML = `<h3 style="font-size:26px">Send your results to your teacher</h3><div class="note">Opens a page that saves this round to your teacher's scoreboard. Be signed in to your DeMatha Google account. Points count only when your account matches the name you played as.</div><a class="btn" target="_blank" rel="noopener">Send results</a>`;
     s.querySelector("a").href = SEND + "?" + q.toString();
+    s.querySelector("a").addEventListener("click", () => { last.sent = true; $("#rWarn").textContent = ""; });
   } else {
     s.innerHTML = `<h3 style="font-size:26px">Send your results to your teacher</h3><div class="note">Your teacher hasn't connected the scoreboard yet. Copy your results and send them the way your teacher asks.</div><div class="acts"><button class="btn" id="rCopy">Copy my results</button><span class="note" id="rCopied"></span></div>`;
     $("#rCopy").addEventListener("click", () => copy(last.text, "#rCopied"));
@@ -572,11 +575,28 @@ async function copy(t, msgSel){
   try { await navigator.clipboard.writeText(t); $(msgSel).textContent = "Copied."; }
   catch(e){ $(msgSel).textContent = "Couldn't copy automatically. Select the text and copy it."; }
 }
-$("#rAgain").addEventListener("click", () => ask(last.view));
-$("#rHome").addEventListener("click", () => show("home"));
+function leaveResults(go){
+  if (SEND && player.chal && !last.sent && !last.warned) {
+    last.warned = true;
+    $("#rWarn").textContent = "You haven't sent these results yet. Every points round has to be reported: press Send results first. (Press again to leave anyway.)";
+    return;
+  }
+  go();
+}
+$("#rAgain").addEventListener("click", () => leaveResults(() => ask(last.view)));
+$("#rHome").addEventListener("click", () => leaveResults(() => show("home")));
 
 /* ---------- challenge codes ---------- */
 const enc = o => "SC1." + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+async function fingerprint(g, x){
+  const d = JSON.stringify({g, t: x.title, a: x.author, d: g === "j"
+    ? x.cats.map(c => [c.name, c.clues.map(q => [q.q, q.a, q.k || ""])])
+    : x.qs.map(q => [q.q, q.c, +q.r])});
+  try {
+    const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(d));
+    return [...new Uint8Array(b)].slice(0, 8).map(v => v.toString(16).padStart(2, "0")).join("");
+  } catch(e) { return ""; }
+}
 function dec(code){
   try {
     const o = JSON.parse(decodeURIComponent(escape(atob(code.trim().replace(/^SC1\./,"")))));
@@ -587,13 +607,14 @@ function dec(code){
   } catch(e){}
   return null;
 }
-$("#codeLoad").addEventListener("click", () => {
+$("#codeLoad").addEventListener("click", async () => {
   const o = dec($("#codeIn").value);
   if (!o) { $("#codeMsg").textContent = "That code didn't work. Check that you copied the whole thing."; return; }
   const who = lookup(o.s.author);
   if (!who) { $("#codeMsg").textContent = "This challenge wasn't made by a student on the class list, so it can't be played here."; return; }
   o.s.author = who;
   if (!full(o.g, o.s)) { $("#codeMsg").textContent = "That challenge has empty questions, so it can't be played. Ask your classmate to finish it."; return; }
+  o.s.fp = await fingerprint(o.g, o.s);
   if (o.g === "j") { J = o.s; store.set("sc_j3", J); } else { M = o.s; store.set("sc_m3", M); }
   setNames(); $("#codeIn").value = "";
   $("#codeMsg").textContent = `Loaded "${o.s.title}" by ${o.s.author}. Press Play ${o.g==="j"?"Jeopardy":"Millionaire"} to start.`;
@@ -643,10 +664,11 @@ $("#eBody").addEventListener("change", () => showCode(readEditor()));
 $("#eTitle").addEventListener("input", () => showCode(readEditor()));
 $("#eJ").addEventListener("click", () => { eg = "j"; drawEditor(); });
 $("#eM").addEventListener("click", () => { eg = "m"; drawEditor(); });
-$("#eSave").addEventListener("click", () => {
+$("#eSave").addEventListener("click", async () => {
   const s = readEditor();
   if (!s.author) { $("#eMsg").textContent = "Choose your block and name in Made by first."; eP.focus(); return; }
   if (!full(eg, s)) { $("#eMsg").textContent = `Fill in every box first: ${blanks(eg, s)} still empty.`; return; }
+  s.fp = await fingerprint(eg, s);
   if (eg === "j") { J = s; store.set("sc_j3", J); } else { M = s; store.set("sc_m3", M); }
   setNames(); ask(eg === "j" ? "jeop" : "mill");
 });
@@ -662,7 +684,15 @@ function showCode(s){
     : !s.author ? "Choose your block and name in Made by to get your challenge code. Points from your challenge go to that name."
     : `Your code appears when every box is filled in. ${blanks(eg, s)} still empty.`;
   $("#eCopy").disabled = !ready;
+  const reg = $("#eReg"), mine = ++regSeq;
+  reg.classList.add("hide");
+  if (ready && SEND) fingerprint(eg, s).then(fp => {
+    if (mine !== regSeq || !fp) return;
+    reg.href = SEND + "?" + new URLSearchParams({action: "register", Creator: s.author, Challenge: fp, Title: s.title, Game: eg === "j" ? "Jeopardy" : "Millionaire"}).toString();
+    reg.classList.remove("hide");
+  });
 }
+let regSeq = 0;
 $("#eCopy").addEventListener("click", () => copy($("#eCode").value, "#eMsg"));
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("#who").classList.add("hide"); });
 
