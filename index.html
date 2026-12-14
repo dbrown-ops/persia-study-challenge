@@ -91,7 +91,7 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
     <div class="card jcard">
       <h2>Jeopardy</h2>
       <div class="mini" aria-hidden="true"><i>$200</i><i>$200</i><i>$200</i><i>$200</i><i>$200</i><i>$400</i><i>$400</i><i>$400</i><i>$400</i><i>$400</i></div>
-      <p>Pick a category and a dollar amount, read the clue, and type your answer. You have 25 seconds for each clue. If time runs out, you lose the game.</p>
+      <p>Pick a category and a dollar amount, read the clue, and type your answer. Just type the answer: no "What is…" needed, and capital letters don't matter. You have 40 seconds for each clue. A wrong answer or running out of time is a strike, and 3 strikes ends the game.</p>
       <div class="set" id="jSetName"></div>
       <button class="btn" data-play="jeop">Play Jeopardy</button>
     </div>
@@ -99,7 +99,7 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
       <div class="ring"></div>
       <h2>Who Wants to Be a Millionaire?</h2>
       <div><span class="pill">A</span><span class="pill">B</span><span class="pill">C</span><span class="pill">D</span></div>
-      <p>Climb 16 questions to $1,000,000. One wrong answer ends the game. You have 25 seconds for each question, and if time runs out, you lose. You get one 50:50 lifeline.</p>
+      <p>Climb 16 questions to $1,000,000. You have 40 seconds for each question. A wrong answer or running out of time is a strike, and 3 strikes ends the game. You get one 50:50 lifeline.</p>
       <div class="set" id="mSetName"></div>
       <button class="btn" data-play="mill">Play Millionaire</button>
     </div>
@@ -159,12 +159,16 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
 .timer b{min-width:2.6em;text-align:right}
 .timer.low{color:#ffb3b5}.timer.low .bar i{background:var(--bad)}
 .timer.hide{display:none}
+.strikes{display:flex;gap:6px;align-items:center;font-family:"Barlow Condensed";font-weight:700;font-size:18px;color:var(--mute)}
+.strikes i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.35);color:transparent}
+.strikes i.on{background:var(--bad);border-color:var(--bad);color:#fff}
 .verdict.ok{color:#7dffb3}.verdict.bad{color:#ffb3b5}
 .verdict small{display:block;font-size:22px;color:#fff;font-weight:500}
 </style>
 <section id="jeop" class="wrap hide">
   <div class="gamebar">
     <div class="who" id="jWho"></div>
+    <div class="strikes" id="jStrikes" aria-label="Strikes"></div>
     <div class="score" id="jScore">$0</div>
     <button class="ghost" id="jFinish">Finish &amp; see results</button>
   </div>
@@ -173,9 +177,9 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
 <div class="clue hide" id="clue" role="dialog" aria-modal="true" aria-labelledby="clueQ">
   <div class="tag" id="clueTag"></div>
   <div class="q" id="clueQ"></div>
-  <div class="timer" id="jTimer" role="timer" aria-label="Seconds left"><span class="bar"><i></i></span><b>25</b></div>
+  <div class="timer" id="jTimer" role="timer" aria-label="Seconds left"><span class="bar"><i></i></span><b>40</b></div>
   <form id="clueForm">
-    <input id="clueIn" autocomplete="off" placeholder="Who is… / What is…" aria-label="Your answer">
+    <input id="clueIn" autocomplete="off" placeholder="Type your answer (no &quot;What is&quot; needed)" aria-label="Your answer">
     <button class="btn">Submit</button>
   </form>
   <div class="verdict hide" id="clueV"></div>
@@ -211,11 +215,12 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
 <section id="mill" class="wrap hide">
   <div class="gamebar">
     <div class="who" id="mWho"></div>
+    <div class="strikes" id="mStrikes" aria-label="Strikes"></div>
     <div class="score" id="mScore">$0</div>
   </div>
   <div class="mstage">
     <div class="mq">
-      <div class="timer" id="mTimer" role="timer" aria-label="Seconds left" style="width:100%"><span class="bar"><i></i></span><b>25</b></div>
+      <div class="timer" id="mTimer" role="timer" aria-label="Seconds left" style="width:100%"><span class="bar"><i></i></span><b>40</b></div>
       <div class="qbox" id="mQ"></div>
       <div class="answers" id="mA"></div>
       <div class="life"><button id="fifty">50:50</button><span class="note" id="mMsg"></span></div>
@@ -299,7 +304,7 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
     <div class="hcard"><h3><b>4</b>Play a classmate's challenge</h3>
       <ol><li>Type their challenge ID on the <b>Home</b> page and click <b>Play it</b>.</li><li>Your teacher's scoreboard page opens. Click <b>Start the game</b>.</li><li>Back in the game, click <b>Start</b>.</li></ol>
       <div class="warn">Your round starts as soon as the scoreboard page opens. Play it right away.</div>
-      <h4>To win</h4><ul><li><b>Jeopardy:</b> get at least 14 of the 20 clues right.</li><li><b>Millionaire:</b> get at least 10 right before your first wrong answer.</li><li><b>Beat the clock:</b> you have 25 seconds for every question. If time runs out, you lose the game, no matter your score.</li></ul></div>
+      <h4>To win</h4><ul><li><b>Jeopardy:</b> get at least 14 of the 20 clues right.</li><li><b>Millionaire:</b> get at least 10 of the 16 questions right.</li><li><b>Beat the clock:</b> you have 40 seconds for every question.</li><li><b>3 strikes and you're out:</b> a wrong answer or running out of time is a strike. Your third strike ends the game, and it counts as a loss.</li><li><b>Jeopardy answers:</b> just type the answer. You don't need "What is…" and capital letters don't matter.</li></ul></div>
     <div class="hcard"><h3><b>5</b>Send your results</h3>
       <ol><li>When the game ends, click <b>Send results</b>.</li><li>Wait for the page that says <b>"Results saved."</b></li></ol>
       <div class="warn">Send within 30 minutes. If you leave, refresh, or don't send, the round counts as a loss.</div></div>
@@ -365,7 +370,7 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
     <h3 id="readyH">Ready?</h3>
     <div class="note" id="readySet"></div>
     <div class="outcome p" id="readyMode" style="font-size:21px"></div>
-    <div class="note">You have 25 seconds for every question. Don't refresh or close this page until you've sent your results.</div>
+    <div class="note">You have 40 seconds for every question, and 3 strikes ends the game. Don't refresh or close this page until you've sent your results.</div>
     <div class="acts"><button class="btn">Start</button></div>
   </form>
 </div>
@@ -517,7 +522,7 @@ const creatorOf = x => lookup(x.author) || "a classmate";   /* old codes carry a
 function isRanked(){ return false; }
 function whoMode(){
   const s = pending === "jeop" ? J : M, name = pP.value, el = $("#whoMode");
-  const rule = pending === "jeop" ? `Get ${J_WIN} of 20 right to win.` : `Answer ${M_WIN} questions correctly to win.`;
+  const rule = (pending === "jeop" ? `Get ${J_WIN} of 20 right to win.` : `Get ${M_WIN} of 16 right to win.`) + " 3 strikes and you're out.";
   const me = lookup(name), ranked = isRanked(s, me), op = lookup(s.author) || "the classmate who made it";
   if (s.own) el.textContent = "This is your own challenge, so it's practice only. " + rule;
   else if (!ranked) el.textContent = "Practice round: no points change. " + rule;
@@ -568,7 +573,7 @@ $("#whoForm").addEventListener("submit", e => {
 
 /* ---------- answer checking ---------- */
 const norm = s => String(s||"").toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9]+/g," ").trim()
-  .replace(/^(what|who|where|when) (is|are|was|were) /,"").replace(/^(the|a|an) /,"");
+  .replace(/^(what|who|where|when) (is|are|was|were) /,"").replace(/^(whats|whos|wheres|whens) /,"").replace(/^(the|a|an) /,"");
 function correct(typed, clue){
   const n = " " + norm(typed) + " ";
   if (n.trim() === "") return false;
@@ -593,8 +598,8 @@ function lev(x, y){
   return d[y.length];
 }
 
-/* ---------- 25-second timer ---------- */
-const TIME = 25;
+/* ---------- 40-second timer ---------- */
+const TIME = 40;
 let tick = null;
 function startTimer(el, onOut){
   stopTimer();
@@ -611,10 +616,18 @@ function startTimer(el, onOut){
 }
 function stopTimer(){ if (tick) clearInterval(tick); tick = null; }
 
+/* ---------- 3 strikes ---------- */
+const STRIKES = 3;
+function drawStrikes(el, n){
+  el.innerHTML = "Strikes " + Array.from({length: STRIKES}, (_, k) => `<i class="${k < n ? "on" : ""}">✗</i>`).join("");
+  el.setAttribute("aria-label", `${n} of ${STRIKES} strikes`);
+}
+
 /* ---------- Jeopardy ---------- */
 let jg;
 function startJ(){
-  jg = {score:0, log:[], done:{}};
+  jg = {score:0, log:[], done:{}, strikes:0};
+  drawStrikes($("#jStrikes"), 0);
   $("#jWho").textContent = player.name + (player.chal ? ` vs. ${player.chal}` : " · practice") + ` · need ${J_WIN} right to win`;
   drawBoard(); $("#jScore").textContent = money(0); last.view = "jeop"; show("jeop");
 }
@@ -644,34 +657,35 @@ $("#board").addEventListener("click", e => {
 function jTimeUp(){
   stopMusic();
   const c = jg.cur;
-  jg.timedOut = true;
   jg.done[c.id] = "⏱ time";
   jg.log.push({label:`${c.cat} ${money(c.value)}`, q:c.clue.q, given:"(time ran out)", right:c.clue.a, ok:false, p:c.id, raw:""});
-  const v = $("#clueV");
-  v.className = "verdict bad";
-  v.innerHTML = "Time's up! You lose this game.<small></small>";
+  jVerdict(false, "Time's up!");
+}
+/* Shows right/wrong on the clue card; a miss is a strike, and the third strike ends the game. */
+function jVerdict(ok, head){
+  const c = jg.cur, v = $("#clueV");
+  if (!ok) { jg.strikes++; drawStrikes($("#jStrikes"), jg.strikes); jg.out = jg.strikes >= STRIKES; }
+  v.className = "verdict " + (ok ? "ok" : "bad");
+  v.innerHTML = (ok ? "Correct!" : jg.out ? `${head} Strike ${STRIKES}: you're out.` : `${head} Strike ${jg.strikes} of ${STRIKES}.`) + "<small></small>";
   v.querySelector("small").textContent = "Answer: " + c.clue.a;
   $("#clueForm").classList.add("hide");
-  $("#clueNext").textContent = "See results"; $("#clueNext").classList.remove("hide"); $("#clueNext").focus();
+  $("#clueNext").textContent = jg.out || jg.log.length === 20 ? "See results" : "Back to the board";
+  $("#clueNext").classList.remove("hide"); $("#clueNext").focus();
+  $("#jScore").textContent = money(jg.score);
 }
 $("#clueForm").addEventListener("submit", e => {
   e.preventDefault();
-  if (!jg || jg.ended || jg.timedOut || jg.done[jg.cur.id]) return;
+  if (!jg || jg.ended || jg.out || jg.done[jg.cur.id]) return;
   stopTimer(); stopMusic();
   const c = jg.cur, given = $("#clueIn").value.trim(), ok = correct(given, c.clue);
   if (ok) jg.score += c.value;
   jg.done[c.id] = ok ? "✓ correct" : "✗ missed";
   jg.log.push({label:`${c.cat} ${money(c.value)}`, q:c.clue.q, given: given || "(no answer)", right:c.clue.a, ok, p:c.id, raw:given});
-  const v = $("#clueV");
-  v.className = "verdict " + (ok ? "ok" : "bad");
-  v.innerHTML = (ok ? "Correct!" : "Not quite.") + `<small></small>`;
-  v.querySelector("small").textContent = "Answer: " + c.clue.a;
-  $("#clueForm").classList.add("hide"); $("#clueNext").classList.remove("hide"); $("#clueNext").focus();
-  $("#jScore").textContent = money(jg.score);
+  jVerdict(ok, "Not quite.");
 });
 $("#clueNext").addEventListener("click", () => {
   $("#clue").classList.add("hide"); document.body.classList.remove("clue-open"); drawBoard();
-  if (jg.timedOut || jg.log.length === 20) finishJ();
+  if (jg.out || jg.log.length === 20) finishJ();
 });
 $("#jFinish").addEventListener("click", () => finishJ());
 function finishJ(){
@@ -679,13 +693,14 @@ function finishJ(){
   jg.ended = true;
   $("#clueNext").textContent = "Back to the board";
   const n = jg.log.filter(x => x.ok).length;
-  results({timeUp: !!jg.timedOut, game:"Jeopardy", set:J, win: !jg.timedOut && n >= J_WIN, need:`${J_WIN} of 20 right`, score:`${money(jg.score)} · ${n} of ${jg.log.length} correct (${20 - jg.log.length} not tried)` + (jg.timedOut ? " · ran out of time" : ""), big:money(jg.score), items:jg.log});
+  results({out: !!jg.out, game:"Jeopardy", set:J, win: !jg.out && n >= J_WIN, need:`${J_WIN} of 20 right`, score:`${money(jg.score)} · ${n} of ${jg.log.length} correct (${20 - jg.log.length} not tried) · ${jg.strikes} of ${STRIKES} strikes`, big:money(jg.score), items:jg.log});
 }
 
 /* ---------- Millionaire ---------- */
 let mg;
 function startM(){
-  mg = {i:0, log:[], fifty:false, busy:false};
+  mg = {i:0, log:[], fifty:false, busy:false, strikes:0, right:0};
+  drawStrikes($("#mStrikes"), 0);
   $("#mWho").textContent = player.name + (player.chal ? ` vs. ${player.chal}` : " · practice") + ` · answer ${M_WIN} right to win`;
   $("#fifty").disabled = false; last.view = "mill"; show("mill"); drawM();
 }
@@ -698,7 +713,7 @@ function drawM(){
   $("#ladder").innerHTML = LADDER.map((v, k) => `<li class="${k===mg.i?"now":k<mg.i?"won":""} ${[4,9,15].includes(k)?"safe":""} ${k===M_WIN-1?"goal":""}"><span>${k+1}</span>${money(v)}${k===M_WIN-1?" · win":""}</li>`).join("");
   const now = $("#ladder .now"), lad = $("#ladder");
   if (now && lad.scrollWidth > lad.clientWidth) lad.scrollLeft = now.offsetLeft - lad.clientWidth / 2 + now.offsetWidth / 2;
-  $("#mScore").textContent = money(mg.i ? LADDER[mg.i-1] : 0);
+  $("#mScore").textContent = money(mg.right ? LADDER[mg.right-1] : 0);
   $("#mMsg").textContent = `Question ${mg.i+1} of ${M.qs.length} for ${money(LADDER[mg.i])}`;
   mg.busy = false;
   const round = mg, at = mg.i;
@@ -706,12 +721,21 @@ function drawM(){
 }
 function mTimeUp(){
   stopMusic();
-  mg.busy = true; mg.timedOut = true;
+  mg.busy = true;
   const q = M.qs[mg.i], btns = [...$("#mA").children], round = mg;
   btns.forEach(x => x.disabled = true); btns[q.r].classList.add("right");
-  mg.log.push({label:`Q${mg.i+1} for ${money(LADDER[mg.i])}`, q:q.q, given:"(time ran out)", right:`${"ABCD"[q.r]}: ${q.c[q.r]}`, ok:false});
-  $("#mMsg").textContent = "Time's up! You lose this game.";
-  setTimeout(() => { if (mg === round && !round.ended) finishM(false); }, 2200);
+  mg.log.push({label:`Q${mg.i+1} for ${money(LADDER[mg.i])}`, q:q.q, given:"(time ran out)", right:`${"ABCD"[q.r]}: ${q.c[q.r]}`, ok:false, k:-1});
+  mStrike("Time's up!");
+  setTimeout(() => { if (mg === round && !round.ended) mNext(); }, 2200);
+}
+function mStrike(head){
+  mg.strikes++; drawStrikes($("#mStrikes"), mg.strikes);
+  $("#mMsg").textContent = mg.strikes >= STRIKES ? `${head} Strike ${STRIKES}: you're out.` : `${head} Strike ${mg.strikes} of ${STRIKES}.`;
+}
+/* After a question: the third strike or the last question ends the game. */
+function mNext(){
+  if (mg.strikes >= STRIKES || mg.i >= M.qs.length - 1) finishM();
+  else { mg.i++; drawM(); }
 }
 $("#mA").addEventListener("click", e => {
   const b = e.target.closest(".ans"); if (!b || mg.busy || mg.ended) return;
@@ -722,11 +746,12 @@ $("#mA").addEventListener("click", e => {
   mg.log.push({label:`Q${mg.i+1} for ${money(LADDER[mg.i])}`, q:q.q, given:`${"ABCD"[k]}: ${q.c[k]}`, right:`${"ABCD"[q.r]}: ${q.c[q.r]}`, ok, k});
   setTimeout(() => {
     if (mg !== round || round.ended) return;
-    b.classList.remove("lock"); btns[q.r].classList.add("right"); if (!ok) b.classList.add("wrong");
+    b.classList.remove("lock"); btns[q.r].classList.add("right");
+    if (ok) mg.right++; else { b.classList.add("wrong"); mStrike("Wrong answer."); }
+    $("#mScore").textContent = money(mg.right ? LADDER[mg.right-1] : 0);
     setTimeout(() => {
       if (mg !== round || round.ended) return;
-      if (ok && mg.i < M.qs.length - 1) { mg.i++; drawM(); }
-      else finishM(ok);
+      mNext();
     }, ok ? 1100 : 2000);
   }, 900);
 });
@@ -737,13 +762,13 @@ $("#fifty").addEventListener("click", () => {
   wrong.forEach(k => { const b = $("#mA").children[k]; b.classList.add("gone"); b.disabled = true; });
   mg.log.fiftyAt = mg.i + 1;
 });
-function finishM(allRight){
+function finishM(){
   stopTimer();
   mg.ended = true;
-  const reached = allRight ? LADDER[M.qs.length-1] : (mg.i ? LADDER[mg.i-1] : 0);
-  const n = mg.log.filter(x => x.ok).length;
-  results({timeUp: !!mg.timedOut, game:"Millionaire", set:M, win: !mg.timedOut && n >= M_WIN, need:`${M_WIN} right`, big: allRight ? "MILLIONAIRE!" : money(reached),
-    score:`${money(reached)} · ${n} of ${M.qs.length} correct` + (mg.fifty ? ` · used 50:50 on Q${mg.log.fiftyAt}` : "") + (mg.timedOut ? " · ran out of time" : ""), items:mg.log});
+  const n = mg.log.filter(x => x.ok).length, out = mg.strikes >= STRIKES, allRight = n === M.qs.length;
+  const reached = n ? LADDER[n-1] : 0;
+  results({out, game:"Millionaire", set:M, win: !out && n >= M_WIN, need:`${M_WIN} of 16 right`, big: allRight ? "MILLIONAIRE!" : money(reached),
+    score:`${money(reached)} · ${n} of ${M.qs.length} correct · ${mg.strikes} of ${STRIKES} strikes` + (mg.fifty ? ` · used 50:50 on Q${mg.log.fiftyAt}` : ""), items:mg.log});
 }
 
 /* ---------- results ---------- */
@@ -762,9 +787,9 @@ function results(r){
   });
   const o = $("#rOutcome"), c = player.chal;
   let winner = "Practice", loser = "Practice";
-  if (!c) { o.className = "outcome p"; o.innerHTML = `Practice round: no points changed.<small></small>`; o.querySelector("small").textContent = (r.timeUp ? "Time ran out on a question, so this round is a loss." : `You needed ${r.need} to win.`) + " To play for points, type a classmate's challenge ID on the Home page."; }
+  if (!c) { o.className = "outcome p"; o.innerHTML = `Practice round: no points changed.<small></small>`; o.querySelector("small").textContent = (r.out ? `You got ${STRIKES} strikes, so this round is a loss.` : `You needed ${r.need} to win.`) + " To play for points, type a classmate's challenge ID on the Home page."; }
   else if (r.win) { winner = player.name; loser = c; o.className = "outcome w"; o.innerHTML = `You beat this challenge! You +1, the classmate who made it −1.<small>Send your results so the point counts.</small>`; }
-  else { winner = c; loser = player.name; o.className = "outcome l"; o.innerHTML = `This challenge beat you. The classmate who made it +1, you −1.<small></small>`; o.querySelector("small").textContent = (r.timeUp ? "Time ran out on a question, so this round is a loss." : `You needed ${r.need} to win.`) + " Send your results anyway: every round has to be reported."; }
+  else { winner = c; loser = player.name; o.className = "outcome l"; o.innerHTML = `This challenge beat you. The classmate who made it +1, you −1.<small></small>`; o.querySelector("small").textContent = (r.out ? `You got ${STRIKES} strikes, so this round is a loss.` : `You needed ${r.need} to win.`) + " Send your results anyway: every round has to be reported."; }
   const fields = {
     PLAYER: player.name, CHALLENGER: c || "(own challenge, practice)", WINNER: winner, LOSER: loser,
     GAME: `${r.game}: ${r.set.title}`, SCORE: r.score,
@@ -774,12 +799,12 @@ function results(r){
   last.text = Object.entries(fields).map(([k,v]) => `${k}: ${v}`).join("\n");
   const s = $("#rSend"), round = r.set.round;
   if (round && round.mode === "ranked" && SEND) {
-    const answers = r.game === "Jeopardy" ? r.items.map(x => ({p: x.p, g: x.raw || ""})) : r.items.filter(x => x.k != null).map(x => x.k);
+    const answers = r.game === "Jeopardy" ? r.items.map(x => ({p: x.p, g: x.raw || ""})) : r.items.map(x => x.k == null ? -1 : x.k);
     s.innerHTML = `<h3 style="font-size:26px">Send your results to your teacher</h3><div class="note">Your teacher's scoreboard checks your answers and saves this round. Be signed in to your DeMatha Google account.</div>
       <form method="post" target="_blank"><input type="hidden" name="action" value="result"><input type="hidden" name="id"><input type="hidden" name="Answers"><input type="hidden" name="TimeUp"><button class="btn">Send results</button></form>
       <div class="note">Send within 30 minutes. If you don't, this round counts as a loss.</div>`;
     const f = s.querySelector("form");
-    const el = f.elements; f.setAttribute("action", SEND); el.namedItem("id").value = round.id; el.namedItem("Answers").value = JSON.stringify(answers); el.namedItem("TimeUp").value = r.timeUp ? "1" : "0";
+    const el = f.elements; f.setAttribute("action", SEND); el.namedItem("id").value = round.id; el.namedItem("Answers").value = JSON.stringify(answers); el.namedItem("TimeUp").value = "0";
     f.addEventListener("submit", () => { last.sent = true; $("#rWarn").textContent = ""; });
   } else {
     last.sent = true;
@@ -892,7 +917,7 @@ async function takeRound(){
   if (o.g === "j") { roundPrev = J; J = o.s; } else { roundPrev = M; M = o.s; }
   player = {name: lookup(tk.p) || tk.p, chal: o.s.round.mode === "ranked" ? (lookup(tk.c) || tk.c) : ""};
   readyGame = o.g === "j" ? "jeop" : "mill";
-  const rule = o.g === "j" ? `Get ${J_WIN} of 20 right to win.` : `Answer ${M_WIN} questions correctly to win.`;
+  const rule = (o.g === "j" ? `Get ${J_WIN} of 20 right to win.` : `Get ${M_WIN} of 16 right to win.`) + " 3 strikes and you're out.";
   $("#readySet").textContent = `${o.g === "j" ? "Jeopardy" : "Millionaire"}: ${o.s.title} · playing as ${player.name}`;
   $("#readyMode").textContent = player.chal ? `Points round against ${player.chal}. ${rule} Win: you +1, they −1. Lose: they +1, you −1.` : `Practice round: no points change. ${rule}`;
   show("home"); $("#ready").classList.remove("hide"); $("#readyForm .btn").focus();
@@ -935,7 +960,7 @@ function drawEditor(){
       <label>Category name<input data-c="${ci}" value="${esc(c.name)}" maxlength="40" placeholder="${ph[ci]}"></label>
       ${c.clues.map((q, r) => `<div class="qrow"><h4>$${(r+1)*200}${r===0?" · easiest":r===3?" · hardest":""}</h4>
         <label>Clue (write it as a statement)<textarea data-c="${ci}" data-r="${r}" data-f="q" rows="2" maxlength="300" placeholder="${ci+r===0?"e.g. This 1,600-mile highway had relay stations for messengers.":""}">${esc(q.q)}</textarea></label>
-        <div class="opts"><label>Correct answer<input data-c="${ci}" data-r="${r}" data-f="a" maxlength="120" value="${esc(q.a)}" placeholder="${ci+r===0?"e.g. What is the Royal Road?":""}"></label>
+        <div class="opts"><label>Correct answer<input data-c="${ci}" data-r="${r}" data-f="a" maxlength="120" value="${esc(q.a)}" placeholder="${ci+r===0?"e.g. Royal Road":""}"></label>
         <label>Other answers that count (optional, separate with |)<input data-c="${ci}" data-r="${r}" data-f="k" maxlength="200" value="${esc(q.k)}" placeholder="${ci+r===0?"e.g. royal road":""}"></label></div></div>`).join("")}
     </details>`).join("");
   } else {
@@ -999,7 +1024,7 @@ let regSeq = 0;
 $("#eCopy").addEventListener("click", () => { if ($("#eCode").dataset.id) copy($("#eCode").dataset.id, "#eMsg"); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("#who").classList.add("hide"); });
 
-$("#winRule").textContent = `What counts as a win: Jeopardy, at least ${J_WIN} of 20 clues right (clues you skip count as missed). Millionaire, at least ${M_WIN} questions right before your first miss. In both games, you have ${TIME} seconds per question: if time runs out, you lose.`;
+$("#winRule").textContent = `What counts as a win: Jeopardy, at least ${J_WIN} of 20 clues right (clues you skip count as missed). Millionaire, at least ${M_WIN} of 16 questions right. In both games you have ${TIME} seconds per question, and a wrong answer or running out of time is a strike: 3 strikes ends the game as a loss.`;
 if (SCOREBOARD) { $("#boardLink").href = SCOREBOARD + "#gid=3"; $("#boardLink").classList.remove("hide"); }
 $("#musicToggle").addEventListener("click", () => setMusic(!musicOn));
 $("#musicOff").addEventListener("click", () => setMusic(false));
