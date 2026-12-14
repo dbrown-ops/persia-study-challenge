@@ -265,7 +265,7 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
   <p class="note" style="margin:0;font-size:16px">Before you start, sign in to your school Google account.</p>
   <div class="hgrid">
     <div class="hcard"><h3><b>1</b>Make your challenge</h3>
-      <ol><li>Click <b>Make a challenge</b> at the top.</li><li>Pick <b>Jeopardy</b> or <b>Millionaire</b>.</li><li>Type a title.</li><li>Under <b>Made by</b>, pick your block, then your name.</li></ol></div>
+      <ol><li>Click <b>Make a challenge</b> at the top.</li><li>Pick <b>one</b> game: <b>Jeopardy</b> or <b>Millionaire</b>. You can only make one.</li><li>Type a title.</li><li>Under <b>Made by</b>, pick your block, then your name.</li></ol></div>
     <div class="hcard"><h3><b>2</b>Write your questions</h3>
       <p>Use your Rise and Fall of the Persian Empire notes.</p>
       <h4>Jeopardy</h4><ul><li>Make 5 categories with 4 clues each.</li><li>Start easy at $200 and get harder up to $800.</li><li>Type the correct answer for every clue.</li></ul>
@@ -293,7 +293,7 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
     <div class="hcard"><h3>How to win the whole game</h3>
       <ul><li>Get to <b>3 points</b> after playing <b>3 different classmates</b>.</li><li>At 3 points you're <b>locked</b>: you can't play other challenges, but classmates can still play yours.</li><li>If someone beats your challenge, you lose a point and you're back in the game.</li></ul></div>
     <div class="hcard"><h3>Rules</h3>
-      <ul><li>Always pick <b>your own name</b>. Games sent under someone else's name don't count.</li><li>Write real questions from your notes. No trick questions.</li><li>Make sure every answer you type is correct.</li></ul></div>
+      <ul><li>Make only <b>one</b> challenge: Jeopardy or Millionaire, not both.</li><li>Always pick <b>your own name</b>. Games sent under someone else's name don't count.</li><li>Write real questions from your notes. No trick questions.</li><li>Make sure every answer you type is correct.</li></ul></div>
   </div>
   <div class="acts"><button class="btn" data-go2="make">Make a challenge</button><button class="ghost" data-go2="home">Back to Home</button></div>
 </section>
@@ -301,10 +301,12 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
 <section id="make" class="wrap hide">
   <h2 style="font-size:44px">Make a challenge</h2>
   <p class="note" style="margin:0;font-size:16px">Write your own questions and answers from the Rise and Fall of the Persian Empire slides. Fill in every box, then copy your challenge code and send it to a classmate. They paste it on the Home page and play, and their results go to your teacher. Your work saves in this browser as you type.</p>
+  <div class="warn" style="margin:0">Pick <b>one</b> game: Jeopardy <b>or</b> Millionaire. Each student can make only one challenge.</div>
   <div class="seg" role="group" aria-label="Which game">
     <button id="eJ" aria-pressed="true">Jeopardy</button>
     <button id="eM" aria-pressed="false">Millionaire</button>
   </div>
+  <div class="note bad" id="eSwitch"></div>
   <div class="grid2">
     <label>Challenge title<input id="eTitle" maxlength="80"></label>
     <div><label>Made by</label><div class="pick" id="ePick"></div></div>
@@ -778,7 +780,26 @@ $("#codeLoad").addEventListener("click", async () => {
 
 /* ---------- editor ---------- */
 let eg = "j", wipe = false;
-function openEditor(){ drawEditor(); }
+const hasWork = g => { const x = draft[g]; return !!(x.title || x.author || (g === "j"
+  ? x.cats.some(c => c.name || c.clues.some(q => q.q || q.a || q.k))
+  : x.qs.some(q => q.q || q.c.some(Boolean)))); };
+let switchTo = null;
+function openEditor(){
+  if (hasWork("j") && !hasWork("m")) eg = "j";
+  else if (hasWork("m") && !hasWork("j")) eg = "m";
+  switchTo = null; $("#eSwitch").textContent = ""; drawEditor();
+}
+function pickGame(g){
+  if (g === eg) return;
+  const name = {j: "Jeopardy", m: "Millionaire"};
+  if (hasWork(eg) && switchTo !== g) {
+    switchTo = g;
+    $("#eSwitch").textContent = `You can only make one game. Switching to ${name[g]} erases your ${name[eg]} challenge. Click ${name[g]} again to switch, or keep working on ${name[eg]}.`;
+    return;
+  }
+  if (hasWork(eg)) { draft[eg] = eg === "j" ? blankJ() : blankM(); store.set(eg === "j" ? "sc_jd" : "sc_md", draft[eg]); }
+  switchTo = null; $("#eSwitch").textContent = ""; eg = g; drawEditor();
+}
 function drawEditor(){
   $("#eJ").setAttribute("aria-pressed", eg==="j"); $("#eM").setAttribute("aria-pressed", eg==="m");
   const s = draft[eg];
@@ -818,8 +839,8 @@ $("#eBody").addEventListener("input", () => {
 });
 $("#eBody").addEventListener("change", () => showCode(readEditor()));
 $("#eTitle").addEventListener("input", () => showCode(readEditor()));
-$("#eJ").addEventListener("click", () => { eg = "j"; drawEditor(); });
-$("#eM").addEventListener("click", () => { eg = "m"; drawEditor(); });
+$("#eJ").addEventListener("click", () => pickGame("j"));
+$("#eM").addEventListener("click", () => pickGame("m"));
 $("#eSave").addEventListener("click", async () => {
   const s = readEditor();
   if (!s.author) { $("#eMsg").textContent = "Choose your block and name in Made by first."; eP.focus(); return; }
