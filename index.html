@@ -372,8 +372,8 @@ function setMusic(on){
   musicOn = on; store.set("sc_music", on);
   const t = $("#musicToggle"); t.setAttribute("aria-pressed", on); t.textContent = on ? "Music: on" : "Music: off";
   if (!on) stopMusic();
-  else if (!$("#jeop").classList.contains("hide")) playMusic("jeop");
-  else if (!$("#mill").classList.contains("hide")) playMusic("mill");
+  else if (!$("#clue").classList.contains("hide") && !$("#clueForm").classList.contains("hide")) playMusic("jeop");
+  else if (!$("#mill").classList.contains("hide") && mg && !mg.busy) playMusic("mill");
 }
 function show(id){
   if (id !== "jeop" && id !== "mill") stopMusic();
@@ -468,7 +468,6 @@ function lev(x, y){
 let jg;
 function startJ(){
   jg = {score:0, log:[], done:{}};
-  playMusic("jeop");
   $("#jWho").textContent = player.name + (player.chal ? ` vs. ${player.chal}` : " · practice") + ` · need ${J_WIN} right to win`;
   drawBoard(); $("#jScore").textContent = money(0); last.view = "jeop"; show("jeop");
 }
@@ -491,9 +490,11 @@ $("#board").addEventListener("click", e => {
   $("#clueIn").value = ""; $("#clueForm").classList.remove("hide");
   $("#clueV").classList.add("hide"); $("#clueNext").classList.add("hide");
   $("#clue").classList.remove("hide"); $("#clueIn").focus();
+  playMusic("jeop");
 });
 $("#clueForm").addEventListener("submit", e => {
   e.preventDefault();
+  stopMusic();
   const c = jg.cur, given = $("#clueIn").value.trim(), ok = correct(given, c.clue);
   if (ok) jg.score += c.value;
   jg.done[c.id] = ok ? "✓ correct" : "✗ missed";
@@ -519,11 +520,11 @@ function finishJ(){
 let mg;
 function startM(){
   mg = {i:0, log:[], fifty:false, busy:false};
-  playMusic("mill");
   $("#mWho").textContent = player.name + (player.chal ? ` vs. ${player.chal}` : " · practice") + ` · answer ${M_WIN} right to win`;
   $("#fifty").disabled = false; last.view = "mill"; show("mill"); drawM();
 }
 function drawM(){
+  playMusic("mill");
   const q = M.qs[mg.i];
   $("#mQ").textContent = q.q;
   $("#mA").innerHTML = q.c.map((c, k) => `<button class="ans" data-k="${k}"><b>${"ABCD"[k]}:</b><span></span></button>`).join("");
@@ -535,6 +536,7 @@ function drawM(){
 }
 $("#mA").addEventListener("click", e => {
   const b = e.target.closest(".ans"); if (!b || mg.busy) return;
+  stopMusic();
   mg.busy = true;
   const q = M.qs[mg.i], k = +b.dataset.k, ok = k === +q.r, btns = [...$("#mA").children];
   btns.forEach(x => x.disabled = true); b.classList.add("lock");
