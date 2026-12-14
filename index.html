@@ -39,6 +39,7 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
     <button data-go="jeop">Jeopardy</button>
     <button data-go="mill">Millionaire</button>
     <button data-go="make">Make a challenge</button>
+    <button data-go="help">How to play</button>
     <button id="musicToggle" aria-pressed="true">Music: on</button>
   </nav>
 </div></header>
@@ -73,6 +74,7 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
 </style>
 <main>
 <section id="home" class="wrap">
+  <div class="newbar"><b>New here?</b> Read how the game works before you start. <button class="btn" data-go2="help">How to play</button></div>
   <div class="hero">
     <div class="card jcard">
       <h2>Jeopardy</h2>
@@ -239,6 +241,63 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
 .share{background:#12205e;border-radius:14px;padding:16px;display:grid;gap:10px}
 .share textarea{min-height:90px;font-size:13px;word-break:break-all}
 </style>
+<style>
+.newbar{margin-top:20px;background:#12205e;border:2px solid var(--gold);border-radius:14px;padding:12px 16px;display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}
+.newbar button{margin-left:auto}
+#help{padding-block:22px 48px;display:grid;gap:16px}
+#help .intro{font-size:18px;margin:0;max-width:70ch}
+#help .link{word-break:break-all;color:var(--gold)}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.hcard{background:var(--panel);border-radius:16px;padding:18px 20px}
+.hcard h3{font-size:26px;margin-bottom:8px;display:flex;gap:10px;align-items:baseline}
+.hcard h3 b{font:28px Anton,sans-serif;color:var(--gold)}
+.hcard h4{margin:12px 0 4px;font-family:"Barlow Condensed";font-size:20px;color:var(--gold)}
+.hcard ol,.hcard ul{margin:0;padding-left:22px;display:grid;gap:4px}
+.hcard p{margin:8px 0 0}
+.warn{margin-top:10px;background:#3a2a05;border-left:5px solid var(--gold);border-radius:8px;padding:8px 12px}
+.hcard.wide{grid-column:1/-1}
+.pts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:6px}
+.pts div{background:#0b1240;border-radius:12px;padding:12px}
+</style>
+<section id="help" class="wrap hide">
+  <h2 style="font-size:44px">How to play</h2>
+  <p class="intro">Make a challenge from your Rise and Fall of the Persian Empire notes. Send it to classmates. Play their challenges. Win points and be the first to 3!</p>
+  <p class="note" style="margin:0;font-size:16px">Before you start, sign in to your school Google account.</p>
+  <div class="hgrid">
+    <div class="hcard"><h3><b>1</b>Make your challenge</h3>
+      <ol><li>Click <b>Make a challenge</b> at the top.</li><li>Pick <b>Jeopardy</b> or <b>Millionaire</b>.</li><li>Type a title.</li><li>Under <b>Made by</b>, pick your block, then your name.</li></ol></div>
+    <div class="hcard"><h3><b>2</b>Write your questions</h3>
+      <p>Use your Rise and Fall of the Persian Empire notes.</p>
+      <h4>Jeopardy</h4><ul><li>Make 5 categories with 4 clues each.</li><li>Start easy at $200 and get harder up to $800.</li><li>Type the correct answer for every clue.</li></ul>
+      <h4>Millionaire</h4><ul><li>Write 16 questions, from easy to hard.</li><li>Give each one 4 answer choices.</li><li>Pick which choice is correct.</li></ul>
+      <p>Fill in every box. Your work saves as you type.</p></div>
+    <div class="hcard"><h3><b>3</b>Register and share</h3>
+      <ol><li>Click <b>Register this challenge</b>.</li><li>Wait for the page that says <b>"Challenge registered."</b></li><li>Come back and click <b>Copy code</b>.</li><li>Send the code to a classmate.</li></ol>
+      <div class="warn">Skip registering and nobody's games on your challenge will count.</div>
+      <div class="warn">Change a question after registering? Register again.</div></div>
+    <div class="hcard"><h3><b>4</b>Play a classmate's challenge</h3>
+      <ol><li>Paste their code on the <b>Home</b> page.</li><li>Click <b>Load challenge</b>, then <b>Play</b>.</li><li>Pick your block and your name, then click <b>Start</b>.</li></ol>
+      <h4>To win</h4><ul><li><b>Jeopardy:</b> get at least 14 of the 20 clues right.</li><li><b>Millionaire:</b> get at least 10 right before your first wrong answer.</li></ul></div>
+    <div class="hcard"><h3><b>5</b>Send your results</h3>
+      <ol><li>When the game ends, click <b>Send results</b>.</li><li>Wait for the page that says <b>"Results saved."</b></li></ol>
+      <div class="warn">Send your results every time, even if you lose.</div></div>
+    <div class="hcard"><h3><b>6</b>Check your points</h3>
+      <ol><li>On the <b>Home</b> page, find <b>Check the leaderboard</b>.</li><li>Pick your block and your name.</li><li>Click <b>Open my leaderboard</b>.</li></ol></div>
+    <div class="hcard wide"><h3>How points work</h3>
+      <div class="pts">
+        <div><b class="win">You win:</b> you get +1 point. The person who made the challenge gets −1.</div>
+        <div><b class="lose">You lose:</b> the person who made the challenge gets +1. You get −1.</div>
+        <div><b>First try only:</b> only your first try on each classmate's challenge counts.</div>
+        <div><b>Practice:</b> playing your own challenge doesn't change any points.</div>
+      </div></div>
+    <div class="hcard"><h3>How to win the whole game</h3>
+      <ul><li>Get to <b>3 points</b> after playing <b>3 different classmates</b>.</li><li>At 3 points you're <b>locked</b>: you can't play other challenges, but classmates can still play yours.</li><li>If someone beats your challenge, you lose a point and you're back in the game.</li></ul></div>
+    <div class="hcard"><h3>Rules</h3>
+      <ul><li>Always pick <b>your own name</b>. Games sent under someone else's name don't count.</li><li>Write real questions from your notes. No trick questions.</li><li>Make sure every answer you type is correct.</li></ul></div>
+  </div>
+  <div class="acts"><button class="btn" data-go2="make">Make a challenge</button><button class="ghost" data-go2="home">Back to Home</button></div>
+</section>
+
 <section id="make" class="wrap hide">
   <h2 style="font-size:44px">Make a challenge</h2>
   <p class="note" style="margin:0;font-size:16px">Write your own questions and answers from the Rise and Fall of the Persian Empire slides. Fill in every box, then copy your challenge code and send it to a classmate. They paste it on the Home page and play, and their results go to your teacher. Your work saves in this browser as you type.</p>
@@ -362,7 +421,7 @@ let J = null, M = null;   /* filled in at start-up from the encrypted copies in 
 const draft = { j: store.get("sc_jd") || blankJ(), m: store.get("sc_md") || blankM() };
 
 /* ---------- navigation ---------- */
-const views = ["home","jeop","mill","make","results"];
+const views = ["home","jeop","mill","make","results","help"];
 let musicOn = true;
 function playMusic(g){
   stopMusic();
@@ -442,6 +501,9 @@ document.querySelectorAll("nav button[data-go]").forEach(b => b.addEventListener
   if (g === "jeop" || g === "mill") ask(g); else { if (g==="make") openEditor(); show(g); }
 })));
 document.querySelectorAll("[data-play]").forEach(b => b.addEventListener("click", () => ask(b.dataset.play)));
+document.querySelectorAll("[data-go2]").forEach(b => b.addEventListener("click", () => guard(() => {
+  const g = b.dataset.go2; if (g === "make") openEditor(); show(g);
+})));
 window.addEventListener("beforeunload", e => {
   const unsent = !$("#results").classList.contains("hide") && !last.sent;
   if (SEND && player.chal && (inRound() || unsent)) { e.preventDefault(); e.returnValue = ""; }
