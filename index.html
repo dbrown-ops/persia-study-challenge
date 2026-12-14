@@ -159,6 +159,7 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
 .timer b{min-width:2.6em;text-align:right}
 .timer.low{color:#ffb3b5}.timer.low .bar i{background:var(--bad)}
 .timer.hide{display:none}
+input.toolong{border-color:var(--bad)!important;box-shadow:0 0 0 2px var(--bad)}
 .strikes{display:flex;gap:6px;align-items:center;font-family:"Barlow Condensed";font-weight:700;font-size:18px;color:var(--mute)}
 .strikes i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.35);color:transparent}
 .strikes i.on{background:var(--bad);border-color:var(--bad);color:#fff}
@@ -296,7 +297,7 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
       <p>Use your Rise and Fall of the Persian Empire notes.</p>
       <h4>Jeopardy</h4><ul><li>Make 5 categories with 4 clues each.</li><li>Start easy at $200 and get harder up to $800.</li><li>Type the correct answer for every clue.</li></ul>
       <h4>Millionaire</h4><ul><li>Write 16 questions, from easy to hard.</li><li>Give each one 4 answer choices.</li><li>Pick which choice is correct.</li></ul>
-      <p>Fill in every box. Your work saves as you type.</p></div>
+      <p>Fill in every box. Keep answers short: 30 characters or fewer. Your work saves as you type.</p></div>
     <div class="hcard"><h3><b>3</b>Register and share</h3>
       <ol><li>Click <b>Register this challenge</b>.</li><li>Wait for the page that says <b>"Challenge registered."</b></li><li>Come back and click <b>Copy challenge ID</b>.</li><li>Send the ID to your classmates.</li></ol>
       <div class="warn">Your ID only works after you register.</div>
@@ -327,7 +328,7 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
 
 <section id="make" class="wrap hide">
   <h2 style="font-size:44px">Make a challenge</h2>
-  <p class="note" style="margin:0;font-size:16px">Write your own questions and answers from the Rise and Fall of the Persian Empire slides. Fill in every box, register your challenge, then send your challenge ID to classmates. They type it on the Home page to play, and their results go to your teacher. Your work saves in this browser as you type.</p>
+  <p class="note" style="margin:0;font-size:16px">Write your own questions and answers from the Rise and Fall of the Persian Empire slides. Keep every answer short: 30 characters or fewer. Fill in every box, register your challenge, then send your challenge ID to classmates. They type it on the Home page to play, and their results go to your teacher. Your work saves in this browser as you type.</p>
   <div class="warn" style="margin:0">Pick <b>one</b> game: Jeopardy <b>or</b> Millionaire. Each student can make only one challenge.</div>
   <div class="seg" role="group" aria-label="Which game">
     <button id="eJ" aria-pressed="true">Jeopardy</button>
@@ -452,9 +453,17 @@ const store = {
 const LADDER = [100,200,300,400,500,1000,2000,4000,8000,16000,32000,64000,125000,250000,500000,1000000];
 const blankJ = () => ({title:"", author:"", cats:Array.from({length:5}, () => ({name:"", clues:Array.from({length:4}, () => ({q:"", a:"", k:""}))}))});
 const blankM = () => ({title:"", author:"", qs:Array.from({length:16}, () => ({q:"", c:["","","",""], r:0}))});
-const full = (g, x) => g === "j"
+/* Answers stay short: the answer, each other accepted answer, and each Millionaire choice. */
+const ANS_MAX = 30;
+const isLong = v => String(v || "").trim().length > ANS_MAX;
+const altsLong = k => String(k || "").split("|").some(isLong);
+const tooLong = (g, x) => g === "j"
+  ? x.cats.reduce((n, c) => n + c.clues.filter(q => isLong(q.a) || altsLong(q.k)).length, 0)
+  : x.qs.reduce((n, q) => n + q.c.filter(isLong).length, 0);
+const full = (g, x) => (g === "j"
   ? x.cats.every(c => c.name && c.clues.every(q => q.q && q.a))
-  : x.qs.every(q => q.q && q.c.every(Boolean));
+  : x.qs.every(q => q.q && q.c.every(Boolean))) && !tooLong(g, x);
+const notReady = (g, x) => blanks(g, x) ? `${blanks(g, x)} still empty` : `${tooLong(g, x)} answer${tooLong(g, x) === 1 ? " is" : "s are"} too long (keep each answer to ${ANS_MAX} characters or fewer)`;
 const blanks = (g, x) => g === "j"
   ? x.cats.reduce((n, c) => n + !c.name + c.clues.reduce((m, q) => m + !q.q + !q.a, 0), 0)
   : x.qs.reduce((n, q) => n + !q.q + q.c.filter(v => !v).length, 0);
@@ -960,13 +969,13 @@ function drawEditor(){
       <label>Category name<input data-c="${ci}" value="${esc(c.name)}" maxlength="40" placeholder="${ph[ci]}"></label>
       ${c.clues.map((q, r) => `<div class="qrow"><h4>$${(r+1)*200}${r===0?" · easiest":r===3?" · hardest":""}</h4>
         <label>Clue (write it as a statement)<textarea data-c="${ci}" data-r="${r}" data-f="q" rows="2" maxlength="300" placeholder="${ci+r===0?"e.g. This 1,600-mile highway had relay stations for messengers.":""}">${esc(q.q)}</textarea></label>
-        <div class="opts"><label>Correct answer<input data-c="${ci}" data-r="${r}" data-f="a" maxlength="120" value="${esc(q.a)}" placeholder="${ci+r===0?"e.g. Royal Road":""}"></label>
-        <label>Other answers that count (optional, separate with |)<input data-c="${ci}" data-r="${r}" data-f="k" maxlength="200" value="${esc(q.k)}" placeholder="${ci+r===0?"e.g. royal road":""}"></label></div></div>`).join("")}
+        <div class="opts"><label>Correct answer<input data-c="${ci}" data-r="${r}" data-f="a" maxlength="30" value="${esc(q.a)}" placeholder="${ci+r===0?"e.g. Royal Road":""}"></label>
+        <label>Other answers that count (optional, separate with |, 30 characters each)<input data-c="${ci}" data-r="${r}" data-f="k" maxlength="100" value="${esc(q.k)}" placeholder="${ci+r===0?"e.g. royal road":""}"></label></div></div>`).join("")}
     </details>`).join("");
   } else {
     $("#eBody").innerHTML = `<details open><summary>16 questions, easiest to hardest</summary>${s.qs.map((q, i) => `<div class="qrow"><h4>Question ${i+1} · ${money(LADDER[i])}</h4>
       <label>Question<textarea data-i="${i}" data-f="q" rows="2" maxlength="300" placeholder="${i===0?"e.g. What was a satrap?":""}">${esc(q.q)}</textarea></label>
-      <div class="opts">${q.c.map((c, k) => `<label>${"ABCD"[k]}<input data-i="${i}" data-k="${k}" maxlength="120" value="${esc(c)}"></label>`).join("")}
+      <div class="opts">${q.c.map((c, k) => `<label>${"ABCD"[k]}<input data-i="${i}" data-k="${k}" maxlength="30" value="${esc(c)}"></label>`).join("")}
       <label>Correct answer<select data-i="${i}" data-f="r">${[0,1,2,3].map(k => `<option value="${k}" ${+q.r===k?"selected":""}>${"ABCD"[k]}</option>`).join("")}</select></label></div></div>`).join("")}</details>`;
   }
   wipe = false; $("#eReset").textContent = "Start over"; $("#eMsg").textContent = "";
@@ -993,7 +1002,7 @@ $("#eJ").addEventListener("click", () => pickGame("j"));
 $("#eM").addEventListener("click", () => pickGame("m"));
 $("#eSave").addEventListener("click", async () => {
   const s = readEditor();
-  if (!full(eg, s)) { $("#eMsg").textContent = `Fill in every box first: ${blanks(eg, s)} still empty.`; return; }
+  if (!full(eg, s)) { $("#eMsg").textContent = `Not ready yet: ${notReady(eg, s)}.`; return; }
   s.fp = await fingerprint(eg, s); s.own = true;
   if (eg === "j") J = s; else M = s;
   await keep(eg);
@@ -1005,10 +1014,18 @@ $("#eReset").addEventListener("click", () => {
   store.set(eg === "j" ? "sc_jd" : "sc_md", draft[eg]);
   drawEditor(); $("#eMsg").textContent = "Erased. You're starting with a blank challenge.";
 });
+function markLong(){
+  $("#eBody").querySelectorAll('[data-f="a"], [data-f="k"], [data-k]').forEach(el => {
+    const bad = el.dataset.f === "k" ? altsLong(el.value) : isLong(el.value);
+    el.classList.toggle("toolong", bad);
+    el.title = bad ? `Too long: keep it to ${ANS_MAX} characters or fewer.` : "";
+  });
+}
 function showCode(s){
+  markLong();
   const ready = full(eg, s), mine = ++regSeq, box = $("#eCode"), reg = $("#eReg");
   reg.classList.add("hide"); $("#eCopy").disabled = true; box.dataset.id = "";
-  if (!ready) { box.innerHTML = `<small></small>`; box.querySelector("small").textContent = `Your challenge ID appears when every box is filled in. ${blanks(eg, s)} still empty.`; return; }
+  if (!ready) { box.innerHTML = `<small></small>`; box.querySelector("small").textContent = `Your challenge ID appears when every box is filled in and every answer is ${ANS_MAX} characters or fewer. ${notReady(eg, s)}.`; return; }
   box.innerHTML = `<small>Making your challenge ID…</small>`;
   Promise.all([fingerprint(eg, s), enc({g: eg, s})]).then(([fp, code]) => {
     if (mine !== regSeq || !fp) return;
