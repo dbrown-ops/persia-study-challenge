@@ -164,7 +164,7 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
 <style>
 #mill{padding-bottom:30px}
 .mstage{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:18px;align-items:start}
-@media(max-width:760px){.mstage{grid-template-columns:1fr}.ladder{order:-1;display:flex!important;overflow-x:auto;gap:6px}.ladder li{flex:none}}
+@media(max-width:760px){.mstage{grid-template-columns:1fr}.ladder{order:-1;display:flex!important;flex-direction:row!important;overflow-x:auto;gap:6px}.ladder li{flex:none}}
 .mq{background:radial-gradient(ellipse at 50% 0,#22379a,#0b1450 75%);border-radius:18px;padding:22px;display:grid;gap:18px}
 .qbox{border:3px solid #9fb3ff;border-radius:999px;padding:22px 30px;text-align:center;font-size:clamp(19px,2.6vw,26px);font-weight:600;background:#050a30}
 .answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -291,6 +291,16 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
 #music iframe{display:block;width:224px;height:200px;border:0;border-radius:6px}
 #music button{min-height:36px;font-size:16px;background:transparent;color:var(--ink);border:2px solid var(--line)}
 #musicToggle[aria-pressed=false]{color:var(--mute)}
+body.has-music{padding-bottom:300px}
+body.has-music .clue{padding-bottom:300px}
+@media(max-width:700px){
+  #music{position:static;width:auto;margin:0 8px 16px;grid-template-columns:200px minmax(0,1fr);align-items:start}
+  #music .mv{grid-row:1/3;grid-column:1}
+  #music iframe{width:200px;height:200px}
+  body.has-music{padding-bottom:0}
+  body.clue-open #music{position:fixed;left:8px;right:8px;bottom:8px;margin:0}
+  body.clue-open.has-music .clue{padding-bottom:236px}
+}
 </style>
 <div id="music" class="hide" aria-label="Game music">
   <div class="mt"></div>
@@ -299,7 +309,6 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
 </div>
 <script>
 {
-/* Teacher: paste your Google Form pre-filled link here (with PLAYER, CHALLENGER, GAME, SCORE, MISSED, DETAILS, WINNER, LOSER as the pre-filled answers). */
 /* Teacher: the web app URL of the scoreboard's Apps Script (Deploy > Web app). */
 /* Theme music: official YouTube uploads, shown in a small player while a game is on screen. */
 const MUSIC = {
@@ -312,8 +321,6 @@ const SCOREBOARD = "https://docs.google.com/spreadsheets/d/1MfbDp6-HeBayLH3rSNeh
 /* What counts as a win */
 const J_WIN = 14;   /* Jeopardy: correct answers out of 20 */
 const M_WIN = 10;   /* Millionaire: questions answered correctly out of 16 */
-const nm = s => String(s||"").trim().replace(/\s+/g," ").toLowerCase().replace(/(^|[\s'-])\p{L}/gu, c => c.toUpperCase());
-const CLASS = nm("Class set");
 /* Students by block (first names only; a last initial where a block has two with the same first name). */
 const BLOCKS = {"1": ["Christian", "Khalil", "Gabe", "Grant", "Sebastian", "Christopher", "Cameron", "Peter D.", "Princly", "Alex", "JP G.", "Colton", "David", "Xavier", "Austin", "Zach", "Jordyn", "Peter P.", "Daniel", "Landon R.", "Landon S.", "Logan", "JP S.", "Tim", "Teddy", "Ethan", "Vince"], "4": ["Nassir", "Erick", "Damian", "Matthew", "Kyonta", "Tommy", "Damir", "Braxton", "Semaj", "Davion", "Santi", "Andy", "Emmanuel", "Chris", "Elijah", "Jacob", "Micaiah", "Jenaro", "Brayden", "Roman", "Nate", "Xavier Simm.", "Xavier Simp.", "Jackson", "Ryan", "Lee", "Garrett"], "6": ["Zion A.", "Jonathan", "Cameron", "Chase", "Trey", "Joseph", "Ethan", "Andre", "Mark", "Benjamin", "Evan", "Darrien", "Miles", "Zion J.", "Saleem", "Xavier", "Giani", "Steven", "Santiago", "Mason", "Josh", "Trayvon", "Samuel", "Henry", "Jack", "Kempton"]};
 const IDS = new Set(Object.entries(BLOCKS).flatMap(([b, a]) => a.map(n => `${n} (Block ${b})`)));
@@ -365,9 +372,9 @@ function playMusic(g){
   f.title = m.label; f.allow = "autoplay; encrypted-media"; f.referrerPolicy = "strict-origin-when-cross-origin";
   f.src = `https://www.youtube-nocookie.com/embed/${m.id}?autoplay=1&loop=1&playlist=${m.id}&rel=0&playsinline=1`;
   box.querySelector(".mv").append(f);
-  box.classList.remove("hide");
+  box.classList.remove("hide"); document.body.classList.add("has-music");
 }
-function stopMusic(){ const b = $("#music"); b.querySelector(".mv").innerHTML = ""; b.classList.add("hide"); }
+function stopMusic(){ const b = $("#music"); b.querySelector(".mv").innerHTML = ""; b.classList.add("hide"); document.body.classList.remove("has-music"); }
 function setMusic(on){
   musicOn = on; store.set("sc_music", on);
   const t = $("#musicToggle"); t.setAttribute("aria-pressed", on); t.textContent = on ? "Music: on" : "Music: off";
@@ -416,15 +423,29 @@ function whoMode(){
   if (me) { chk.className = "note ok"; chk.textContent = "✓ Playing as " + me + ". Results are checked against your school Google account."; }
   else { chk.className = "note"; chk.textContent = "Choose your block, then your name."; }
 }
-function drawSugg(box, list, input, after){
-  const b = $(box); b.innerHTML = list.map(() => `<button type="button"></button>`).join("");
-  [...b.children].forEach((btn, i) => { btn.textContent = list[i]; btn.addEventListener("click", () => { $(input).value = list[i]; after(); $(input).focus(); }); });
+function inRound(){
+  return (!$("#jeop").classList.contains("hide") && jg && !jg.ended) || (!$("#mill").classList.contains("hide") && mg && !mg.ended);
 }
-document.querySelectorAll("nav button[data-go]").forEach(b => b.addEventListener("click", () => {
+function guard(go){
+  if (inRound() && player.chal) {
+    $("#clue").classList.add("hide"); document.body.classList.remove("clue-open");
+    if (!$("#jeop").classList.contains("hide")) finishJ(); else finishM(false);
+    $("#rWarn").textContent = "You left the game, so this round ended here. Send your results before you go.";
+    last.warned = true;
+    return;
+  }
+  if (!$("#results").classList.contains("hide")) return leaveResults(go);
+  go();
+}
+document.querySelectorAll("nav button[data-go]").forEach(b => b.addEventListener("click", () => guard(() => {
   const g = b.dataset.go;
   if (g === "jeop" || g === "mill") ask(g); else { if (g==="make") openEditor(); show(g); }
-}));
+})));
 document.querySelectorAll("[data-play]").forEach(b => b.addEventListener("click", () => ask(b.dataset.play)));
+window.addEventListener("beforeunload", e => {
+  const unsent = !$("#results").classList.contains("hide") && !last.sent;
+  if (SEND && player.chal && (inRound() || unsent)) { e.preventDefault(); e.returnValue = ""; }
+});
 $("#whoCancel").addEventListener("click", () => $("#who").classList.add("hide"));
 $("#whoForm").addEventListener("submit", e => {
   e.preventDefault();
@@ -489,7 +510,7 @@ $("#board").addEventListener("click", e => {
   $("#clueQ").textContent = clue.q;
   $("#clueIn").value = ""; $("#clueForm").classList.remove("hide");
   $("#clueV").classList.add("hide"); $("#clueNext").classList.add("hide");
-  $("#clue").classList.remove("hide"); $("#clueIn").focus();
+  $("#clue").classList.remove("hide"); document.body.classList.add("clue-open"); $("#clueIn").focus();
   playMusic("jeop");
 });
 $("#clueForm").addEventListener("submit", e => {
@@ -507,11 +528,12 @@ $("#clueForm").addEventListener("submit", e => {
   $("#jScore").textContent = money(jg.score);
 });
 $("#clueNext").addEventListener("click", () => {
-  $("#clue").classList.add("hide"); drawBoard();
+  $("#clue").classList.add("hide"); document.body.classList.remove("clue-open"); drawBoard();
   if (jg.log.length === 20) finishJ();
 });
 $("#jFinish").addEventListener("click", () => finishJ());
 function finishJ(){
+  jg.ended = true;
   const n = jg.log.filter(x => x.ok).length;
   results({game:"Jeopardy", set:J, win: n >= J_WIN, need:`${J_WIN} of 20 right`, score:`${money(jg.score)} · ${n} of ${jg.log.length} correct (${20 - jg.log.length} not tried)`, big:money(jg.score), items:jg.log});
 }
@@ -530,6 +552,8 @@ function drawM(){
   $("#mA").innerHTML = q.c.map((c, k) => `<button class="ans" data-k="${k}"><b>${"ABCD"[k]}:</b><span></span></button>`).join("");
   $("#mA").querySelectorAll(".ans span").forEach((s, k) => s.textContent = q.c[k]);
   $("#ladder").innerHTML = LADDER.map((v, k) => `<li class="${k===mg.i?"now":k<mg.i?"won":""} ${[4,9,15].includes(k)?"safe":""} ${k===M_WIN-1?"goal":""}"><span>${k+1}</span>${money(v)}${k===M_WIN-1?" · win":""}</li>`).join("");
+  const now = $("#ladder .now"), lad = $("#ladder");
+  if (now && lad.scrollWidth > lad.clientWidth) lad.scrollLeft = now.offsetLeft - lad.clientWidth / 2 + now.offsetWidth / 2;
   $("#mScore").textContent = money(mg.i ? LADDER[mg.i-1] : 0);
   $("#mMsg").textContent = `Question ${mg.i+1} of ${M.qs.length} for ${money(LADDER[mg.i])}`;
   mg.busy = false;
@@ -538,12 +562,14 @@ $("#mA").addEventListener("click", e => {
   const b = e.target.closest(".ans"); if (!b || mg.busy) return;
   stopMusic();
   mg.busy = true;
-  const q = M.qs[mg.i], k = +b.dataset.k, ok = k === +q.r, btns = [...$("#mA").children];
+  const q = M.qs[mg.i], k = +b.dataset.k, ok = k === +q.r, btns = [...$("#mA").children], round = mg;
   btns.forEach(x => x.disabled = true); b.classList.add("lock");
   mg.log.push({label:`Q${mg.i+1} for ${money(LADDER[mg.i])}`, q:q.q, given:`${"ABCD"[k]}: ${q.c[k]}`, right:`${"ABCD"[q.r]}: ${q.c[q.r]}`, ok});
   setTimeout(() => {
+    if (mg !== round || round.ended) return;
     b.classList.remove("lock"); btns[q.r].classList.add("right"); if (!ok) b.classList.add("wrong");
     setTimeout(() => {
+      if (mg !== round || round.ended) return;
       if (ok && mg.i < M.qs.length - 1) { mg.i++; drawM(); }
       else finishM(ok);
     }, ok ? 1100 : 2000);
@@ -557,6 +583,7 @@ $("#fifty").addEventListener("click", () => {
   mg.log.fiftyAt = mg.i + 1;
 });
 function finishM(allRight){
+  mg.ended = true;
   const reached = allRight ? LADDER[M.qs.length-1] : (mg.i ? LADDER[mg.i-1] : 0);
   const n = mg.log.filter(x => x.ok).length;
   results({game:"Millionaire", set:M, win: n >= M_WIN, need:`${M_WIN} right`, big: allRight ? "MILLIONAIRE!" : money(reached),
@@ -566,6 +593,7 @@ function finishM(allRight){
 /* ---------- results ---------- */
 function results(r){
   last.r = r; last.sent = false; last.warned = false; $("#rWarn").textContent = "";
+  if (!player.chal) last.sent = true;
   const missed = r.items.filter(x => !x.ok);
   $("#rTitle").textContent = `${player.name}'s ${r.game} results`;
   $("#rScore").textContent = r.big;
@@ -743,6 +771,8 @@ if (SCOREBOARD) { $("#boardLink").href = SCOREBOARD + "#gid=3"; $("#boardLink").
 $("#musicToggle").addEventListener("click", () => setMusic(!musicOn));
 $("#musicOff").addEventListener("click", () => setMusic(false));
 setMusic(store.get("sc_music") !== false);
+if (J && !J.fp) fingerprint("j", J).then(fp => { J.fp = fp; store.set("sc_j3", J); });
+if (M && !M.fp) fingerprint("m", M).then(fp => { M.fp = fp; store.set("sc_m3", M); });
 pP = picker($("#pPick"), () => whoMode());
 rP = picker($("#recPick"), () => recUpdate());
 eP = picker($("#ePick"), () => showCode(readEditor()));
