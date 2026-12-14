@@ -110,7 +110,7 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
       <input id="codeIn" placeholder="Paste the challenge code here" aria-label="Challenge code">
       <button class="btn" id="codeLoad">Load challenge</button>
     </div>
-    <div class="note" id="codeMsg">Loading a code swaps in your classmate's questions. Only finished challenges made by students on the class list will load.</div>
+    <div class="note" id="codeMsg">Loading a code swaps in your classmate's questions. Only finished challenges will load, and only registered ones count for points.</div>
   </div>
   <div class="load" id="recBox">
     <h3 style="font-size:26px">Check the leaderboard</h3>
@@ -277,7 +277,7 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
   <p class="note" style="margin:0;font-size:16px">Before you start, sign in to your school Google account.</p>
   <div class="hgrid">
     <div class="hcard"><h3><b>1</b>Make your challenge</h3>
-      <ol><li>Click <b>Make a challenge</b> at the top.</li><li>Pick <b>one</b> game: <b>Jeopardy</b> or <b>Millionaire</b>. You can only make one.</li><li>Type a title.</li><li>Under <b>Made by</b>, pick your block, then your name.</li></ol></div>
+      <ol><li>Click <b>Make a challenge</b> at the top.</li><li>Pick <b>one</b> game: <b>Jeopardy</b> or <b>Millionaire</b>. You can only make one.</li><li>Type a title. You don't need to type your name: your school account takes care of that when you register.</li></ol></div>
     <div class="hcard"><h3><b>2</b>Write your questions</h3>
       <p>Use your Rise and Fall of the Persian Empire notes.</p>
       <h4>Jeopardy</h4><ul><li>Make 5 categories with 4 clues each.</li><li>Start easy at $200 and get harder up to $800.</li><li>Type the correct answer for every clue.</li></ul>
@@ -321,7 +321,7 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
   <div class="note bad" id="eSwitch"></div>
   <div class="grid2">
     <label>Challenge title<input id="eTitle" maxlength="80"></label>
-    <div><label>Made by</label><div class="pick" id="ePick"></div></div>
+    <div class="note" style="align-self:end;font-size:15px">No name needed: when you register, your school Google account tells the scoreboard this challenge is yours.</div>
   </div>
   <div id="eBody"></div>
   <div class="acts">
@@ -411,7 +411,7 @@ function picker(el, onChange){
     focus(){ (b.value ? n : b).focus(); }
   };
 }
-let pP, rP, eP;
+let pP, rP;
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -471,8 +471,9 @@ function makeStatus(){
 }
 function setNames(){
   makeStatus();
-  $("#jSetName").textContent = J ? `Loaded: "${J.title}" by ${J.author}` : "No challenge loaded yet. Paste a classmate's code below, or make your own.";
-  $("#mSetName").textContent = M ? `Loaded: "${M.title}" by ${M.author}` : "No challenge loaded yet. Paste a classmate's code below, or make your own.";
+  const lbl = x => `Loaded: "${x.title}"` + (x.own ? " (your own challenge, practice)" : lookup(x.author) ? ` by ${x.author}` : "");
+  $("#jSetName").textContent = J ? lbl(J) : "No challenge loaded yet. Paste a classmate's code below, or make your own.";
+  $("#mSetName").textContent = M ? lbl(M) : "No challenge loaded yet. Paste a classmate's code below, or make your own.";
 }
 let player = {name:"", chal:""}, pending = null, last = {view:"home"};
 function ask(game){
@@ -483,23 +484,25 @@ function ask(game){
     $("#codeIn").focus(); return;
   }
   pending = game;
-  $("#whoSet").textContent = `${game==="jeop"?"Jeopardy":"Millionaire"}: ${s.title} (made by ${s.author})`;
+  $("#whoSet").textContent = `${game==="jeop"?"Jeopardy":"Millionaire"}: ${s.title}` + (s.own ? " (your own challenge)" : lookup(s.author) ? ` (made by ${s.author})` : "");
   pP.value = player.name;
   whoMode();
   $("#who").classList.remove("hide"); pP.focus();
 }
+const creatorOf = x => lookup(x.author) || "a classmate";   /* old codes carry a name; new ones don't */
 function isRanked(setObj, name){
+  if (setObj.own) return false;
   const a = lookup(setObj.author);
-  return !!a && (!name || lookup(name) !== a);
+  return !a || !name || lookup(name) !== a;
 }
 function whoMode(){
   const s = pending === "jeop" ? J : M, name = pP.value, el = $("#whoMode");
   const rule = pending === "jeop" ? `Get ${J_WIN} of 20 right to win.` : `Answer ${M_WIN} questions correctly to win.`;
-  const me = lookup(name), op = lookup(s.author);
-  if (!op) el.textContent = "Practice round: points don't change. " + rule;
-  else if (me && me === op) el.textContent = "This is your own challenge, so it's practice only. " + rule;
-  else el.textContent = `Points round against ${op}. ${rule} Win: you +1, ${op} −1. Lose: ${op} +1, you −1.`;
-  const ranked = op && !(me && me === op), ru = me ? recUrl(me) : SCOREBOARD;
+  const me = lookup(name), ranked = isRanked(s, me), op = lookup(s.author) || "the classmate who made it";
+  if (s.own) el.textContent = "This is your own challenge, so it's practice only. " + rule;
+  else if (!ranked) el.textContent = "This is your own challenge, so it's practice only. " + rule;
+  else el.textContent = `Points round against ${op}. ${rule} Win: you +1, they −1. Lose: they +1, you −1. (If this is your own challenge, it won't count.)`;
+  const ru = me ? recUrl(me) : SCOREBOARD;
   $("#whoLock").classList.toggle("hide", !ranked || !ru); if (ru) $("#whoRec").href = ru;
   const chk = $("#pCheck");
   if (me) { chk.className = "note ok"; chk.textContent = "✓ Playing as " + me + ". Results are checked against your school Google account."; }
@@ -537,7 +540,7 @@ $("#whoForm").addEventListener("submit", e => {
   const s = pending === "jeop" ? J : M;
   const me = lookup(pP.value);
   if (!me) { whoMode(); pP.focus(); return; }
-  player = {name: me, chal: isRanked(s, me) ? lookup(s.author) : ""};
+  player = {name: me, chal: isRanked(s, me) ? creatorOf(s) : ""};
   rP.value = me; recUpdate();
   $("#who").classList.add("hide");
   pending === "jeop" ? startJ() : startM();
@@ -692,11 +695,11 @@ function results(r){
   const o = $("#rOutcome"), c = player.chal;
   let winner = "Practice", loser = "Practice";
   if (!c) { o.className = "outcome p"; o.innerHTML = `Practice round: no points changed.<small></small>`; o.querySelector("small").textContent = `You needed ${r.need} to win. Load a classmate's challenge to play for points.`; }
-  else if (r.win) { winner = player.name; loser = c; o.className = "outcome w"; o.innerHTML = `You beat ${esc(c)}'s challenge! You +1, ${esc(c)} −1.<small>Send your results so the point counts.</small>`; }
-  else { winner = c; loser = player.name; o.className = "outcome l"; o.innerHTML = `${esc(c)}'s challenge beat you. ${esc(c)} +1, you −1.<small></small>`; o.querySelector("small").textContent = `You needed ${r.need} to win. Send your results anyway: every round has to be reported.`; }
+  else if (r.win) { winner = player.name; loser = c; o.className = "outcome w"; o.innerHTML = `You beat this challenge! You +1, the classmate who made it −1.<small>Send your results so the point counts.</small>`; }
+  else { winner = c; loser = player.name; o.className = "outcome l"; o.innerHTML = `This challenge beat you. The classmate who made it +1, you −1.<small></small>`; o.querySelector("small").textContent = `You needed ${r.need} to win. Send your results anyway: every round has to be reported.`; }
   const fields = {
     PLAYER: player.name, CHALLENGER: c || "(own challenge, practice)", WINNER: winner, LOSER: loser,
-    GAME: `${r.game}: ${r.set.title} (made by ${r.set.author})`, SCORE: r.score,
+    GAME: `${r.game}: ${r.set.title}`, SCORE: r.score,
     MISSED: missed.length ? missed.map(x => x.label).join("; ") : "None",
     DETAILS: r.items.map((x,i) => `${i+1}. ${x.ok?"✓":"✗"} ${x.label}${x.ok?"":` (said: ${x.given})`}`).join(" | ").slice(0,1500)
   };
@@ -704,7 +707,7 @@ function results(r){
   const s = $("#rSend");
   if (SEND) {
     const q = new URLSearchParams({Player: fields.PLAYER, Challenger: fields.CHALLENGER, Game: fields.GAME, Score: fields.SCORE,
-      Missed: fields.MISSED, Details: fields.DETAILS, Winner: fields.WINNER, Loser: fields.LOSER, Challenge: r.set.fp || "", id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8)});
+      Missed: fields.MISSED, Details: fields.DETAILS, Winner: fields.WINNER, Loser: fields.LOSER, Challenge: r.set.fp || "", Outcome: !c ? "Practice" : r.win ? "Win" : "Loss", id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8)});
     s.innerHTML = `<h3 style="font-size:26px">Send your results to your teacher</h3><div class="note">Opens a page that saves this round to your teacher's scoreboard. Be signed in to your DeMatha Google account. Points count only when your account matches the name you played as.</div><a class="btn" target="_blank" rel="noopener">Send results</a>`;
     s.querySelector("a").href = SEND + "?" + q.toString();
     s.querySelector("a").addEventListener("click", () => { last.sent = true; $("#rWarn").textContent = ""; });
@@ -788,20 +791,18 @@ async function dec(code){
 $("#codeLoad").addEventListener("click", async () => {
   const o = await dec($("#codeIn").value);
   if (!o) { $("#codeMsg").textContent = "That code didn't work. Check that you copied the whole thing."; return; }
-  const who = lookup(o.s.author);
-  if (!who) { $("#codeMsg").textContent = "This challenge wasn't made by a student on the class list, so it can't be played here."; return; }
-  o.s.author = who;
+  o.s.author = lookup(o.s.author) || ""; delete o.s.own;
   if (!full(o.g, o.s)) { $("#codeMsg").textContent = "That challenge has empty questions, so it can't be played. Ask your classmate to finish it."; return; }
   o.s.fp = await fingerprint(o.g, o.s);
   if (o.g === "j") J = o.s; else M = o.s;
   await keep(o.g);
   setNames(); $("#codeIn").value = "";
-  $("#codeMsg").textContent = `Loaded "${o.s.title}" by ${o.s.author}. Press Play ${o.g==="j"?"Jeopardy":"Millionaire"} to start.`;
+  $("#codeMsg").textContent = `Loaded "${o.s.title}". Press Play ${o.g==="j"?"Jeopardy":"Millionaire"} to start.`;
 });
 
 /* ---------- editor ---------- */
 let eg = "j", wipe = false;
-const hasWork = g => { const x = draft[g]; return !!(x.title || x.author || (g === "j"
+const hasWork = g => { const x = draft[g]; return !!(x.title || (g === "j"
   ? x.cats.some(c => c.name || c.clues.some(q => q.q || q.a || q.k))
   : x.qs.some(q => q.q || q.c.some(Boolean)))); };
 let switchTo = null;
@@ -824,7 +825,7 @@ function pickGame(g){
 function drawEditor(){
   $("#eJ").setAttribute("aria-pressed", eg==="j"); $("#eM").setAttribute("aria-pressed", eg==="m");
   const s = draft[eg];
-  $("#eTitle").value = s.title; eP.value = s.author;
+  $("#eTitle").value = s.title;
   if (eg === "j") {
     const ph = ["e.g. Cyrus the Great","e.g. Running the empire","e.g. Wars with Greece","e.g. Darius I","e.g. The fall of Persia"];
     $("#eBody").innerHTML = s.cats.map((c, ci) => `<details ${ci===0?"open":""}><summary>Category ${ci+1}: <span class="cn">${esc(c.name)}</span></summary>
@@ -844,15 +845,15 @@ function drawEditor(){
   showCode(readEditor());
 }
 function readEditor(){
-  const title = $("#eTitle").value.trim(), typed = eP.value;
+  const title = $("#eTitle").value.trim();
   const v = sel => ($(sel)?.value || "").trim();
   const x = eg === "j"
     ? {cats: draft.j.cats.map((c, ci) => ({name: v(`input[data-c="${ci}"]:not([data-r])`),
         clues: c.clues.map((q, r) => ({q: v(`[data-c="${ci}"][data-r="${r}"][data-f="q"]`), a: v(`[data-c="${ci}"][data-r="${r}"][data-f="a"]`), k: v(`[data-c="${ci}"][data-r="${r}"][data-f="k"]`)}))}))}
     : {qs: draft.m.qs.map((q, i) => ({q: v(`[data-i="${i}"][data-f="q"]`), c:[0,1,2,3].map(k => v(`[data-i="${i}"][data-k="${k}"]`)), r:+v(`[data-i="${i}"][data-f="r"]`) || 0}))};
-  draft[eg] = {title, author: typed, ...x};
+  draft[eg] = {title, author: "", ...x};
   store.set(eg === "j" ? "sc_jd" : "sc_md", draft[eg]);
-  return {title: title || "My challenge", author: lookup(typed) || "", ...x};
+  return {title: title || "My challenge", author: "", ...x};
 }
 $("#eBody").addEventListener("input", () => {
   const s = readEditor(); showCode(s);
@@ -864,9 +865,8 @@ $("#eJ").addEventListener("click", () => pickGame("j"));
 $("#eM").addEventListener("click", () => pickGame("m"));
 $("#eSave").addEventListener("click", async () => {
   const s = readEditor();
-  if (!s.author) { $("#eMsg").textContent = "Choose your block and name in Made by first."; eP.focus(); return; }
   if (!full(eg, s)) { $("#eMsg").textContent = `Fill in every box first: ${blanks(eg, s)} still empty.`; return; }
-  s.fp = await fingerprint(eg, s);
+  s.fp = await fingerprint(eg, s); s.own = true;
   if (eg === "j") J = s; else M = s;
   await keep(eg);
   setNames(); ask(eg === "j" ? "jeop" : "mill");
@@ -878,17 +878,16 @@ $("#eReset").addEventListener("click", () => {
   drawEditor(); $("#eMsg").textContent = "Erased. You're starting with a blank challenge.";
 });
 function showCode(s){
-  const ready = s.author && full(eg, s);
+  const ready = full(eg, s);
   const codeSeq = ++encSeq;
   if (ready) { $("#eCode").value = "Making your code…"; enc({g: eg, s}).then(c => { if (codeSeq === encSeq) { $("#eCode").value = c; $("#eCopy").disabled = false; } }); }
-  else $("#eCode").value = !s.author ? "Choose your block and name in Made by to get your challenge code. Points from your challenge go to that name."
-    : `Your code appears when every box is filled in. ${blanks(eg, s)} still empty.`;
+  else $("#eCode").value = `Your code appears when every box is filled in. ${blanks(eg, s)} still empty.`;
   $("#eCopy").disabled = true;
   const reg = $("#eReg"), mine = ++regSeq;
   reg.classList.add("hide");
   if (ready && SEND) fingerprint(eg, s).then(fp => {
     if (mine !== regSeq || !fp) return;
-    reg.href = SEND + "?" + new URLSearchParams({action: "register", Creator: s.author, Challenge: fp, Title: s.title, Game: eg === "j" ? "Jeopardy" : "Millionaire"}).toString();
+    reg.href = SEND + "?" + new URLSearchParams({action: "register", Challenge: fp, Title: s.title, Game: eg === "j" ? "Jeopardy" : "Millionaire"}).toString();
     reg.classList.remove("hide");
   });
 }
@@ -923,7 +922,6 @@ async function restore(){
 restore();
 pP = picker($("#pPick"), () => whoMode());
 rP = picker($("#recPick"), () => recUpdate());
-eP = picker($("#ePick"), () => showCode(readEditor()));
 setNames();
 }
 </script>
