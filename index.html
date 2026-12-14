@@ -525,7 +525,7 @@ function whoMode(){
   const ru = me ? recUrl(me) : SCOREBOARD;
   $("#whoLock").classList.toggle("hide", !ranked || !ru); if (ru) $("#whoRec").href = ru;
   const chk = $("#pCheck");
-  if (me) { chk.className = "note ok"; chk.textContent = "✓ Playing as " + me + ". Results are checked against your school Google account."; }
+  if (me) { chk.className = "note ok"; chk.textContent = "✓ Playing as " + me + "."; }
   else { chk.className = "note"; chk.textContent = "Choose your block, then your name."; }
 }
 function inRound(){
@@ -1023,7 +1023,7 @@ async function restore(){
   }
   setNames();
 }
-restore().then(takeRound);
+restore().catch(() => {}).then(takeRound);
 window.addEventListener("hashchange", () => { if (!inRound()) takeRound(); });
 pP = picker($("#pPick"), () => whoMode());
 rP = picker($("#recPick"), () => recUpdate());
