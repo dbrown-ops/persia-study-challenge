@@ -45,7 +45,12 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
 </div></header>
 
 <style>
-#home .hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;padding-block:24px}
+#home .hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;padding-block:24px}
+.makecard{background:var(--gold);color:#1a1300}
+.card.makecard p{color:#2b2100}
+.makecard ol{margin:0;padding-left:22px;display:grid;gap:4px;font-weight:600}
+.makecard .set{color:#1a1300;opacity:1;font-weight:600}
+.makecard button{background:#070b2e;color:#fff}
 .card{border-radius:18px;padding:26px;display:flex;flex-direction:column;gap:12px;min-height:300px;position:relative;overflow:hidden}
 .card h2{font-size:46px}.card p{margin:0;color:#e5e8ff;max-width:46ch}
 .card .set{font-size:15px;color:#fff;opacity:.85}
@@ -76,6 +81,13 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
 <section id="home" class="wrap">
   <div class="newbar"><b>New here?</b> Read how the game works before you start. <button class="btn" data-go2="help">How to play</button></div>
   <div class="hero">
+    <div class="card makecard">
+      <h2>Make your challenge</h2>
+      <p>Write your own questions and answers from your Persian Empire notes, then challenge your classmates.</p>
+      <ol><li>Pick one game: Jeopardy or Millionaire</li><li>Write your questions and answers</li><li>Register it and share the code</li></ol>
+      <div class="set" id="makeStatus"></div>
+      <button class="btn" data-go2="make" id="makeBtn">Make your challenge</button>
+    </div>
     <div class="card jcard">
       <h2>Jeopardy</h2>
       <div class="mini" aria-hidden="true"><i>$200</i><i>$200</i><i>$200</i><i>$200</i><i>$200</i><i>$400</i><i>$400</i><i>$400</i><i>$400</i><i>$400</i></div>
@@ -445,11 +457,20 @@ function setMusic(on){
 }
 function show(id){
   if (id !== "jeop" && id !== "mill") stopMusic();
+  if (id === "home") makeStatus();
   views.forEach(v => $("#"+v).classList.toggle("hide", v !== id));
   document.querySelectorAll("nav button[data-go]").forEach(b => b.setAttribute("aria-current", b.dataset.go === id || (id==="results" && b.dataset.go===last.view)));
   window.scrollTo(0,0);
 }
+function makeStatus(){
+  const g = hasWork("j") ? "j" : hasWork("m") ? "m" : "";
+  if (!g) { $("#makeStatus").textContent = ""; $("#makeBtn").textContent = "Make your challenge"; return; }
+  const left = blanks(g, draft[g]);
+  $("#makeStatus").textContent = `You're making a ${g === "j" ? "Jeopardy" : "Millionaire"} challenge: ` + (left ? `${left} boxes left to fill in.` : "every box is filled in. Register it and share it!");
+  $("#makeBtn").textContent = "Keep working on my challenge";
+}
 function setNames(){
+  makeStatus();
   $("#jSetName").textContent = J ? `Loaded: "${J.title}" by ${J.author}` : "No challenge loaded yet. Paste a classmate's code below, or make your own.";
   $("#mSetName").textContent = M ? `Loaded: "${M.title}" by ${M.author}` : "No challenge loaded yet. Paste a classmate's code below, or make your own.";
 }
