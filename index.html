@@ -358,7 +358,7 @@ const blanks = (g, x) => g === "j"
   ? x.cats.reduce((n, c) => n + !c.name + c.clues.reduce((m, q) => m + !q.q + !q.a, 0), 0)
   : x.qs.reduce((n, q) => n + !q.q + q.c.filter(v => !v).length, 0);
 /* J and M are the challenges loaded to play (a classmate's, or your own to test). */
-let J = store.get("sc_j3"), M = store.get("sc_m3");
+let J = null, M = null;   /* filled in at start-up from the encrypted copies in storage */
 const draft = { j: store.get("sc_jd") || blankJ(), m: store.get("sc_md") || blankM() };
 
 /* ---------- navigation ---------- */
@@ -657,7 +657,22 @@ $("#rAgain").addEventListener("click", () => leaveResults(() => ask(last.view)))
 $("#rHome").addEventListener("click", () => leaveResults(() => show("home")));
 
 /* ---------- challenge codes ---------- */
-const enc = o => "SC1." + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+/* Challenge codes are encrypted (AES-GCM, key from PBKDF2 with a random salt per code), so answers can't be read by decoding them. */
+const KEYTEXT = "persia-study-challenge/codes/v2";
+const b64u = {
+  enc: u8 => { let t = ""; for (let i = 0; i < u8.length; i += 4096) t += String.fromCharCode(...u8.subarray(i, i + 4096)); return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); },
+  dec: x => Uint8Array.from(atob(x.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))
+};
+async function keyFor(salt){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(KEYTEXT), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name: "PBKDF2", salt, iterations: 60000, hash: "SHA-256"}, base, {name: "AES-GCM", length: 256}, false, ["encrypt", "decrypt"]);
+}
+async function enc(o){
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv}, await keyFor(salt), new TextEncoder().encode(JSON.stringify(o))));
+  const all = new Uint8Array(28 + ct.length); all.set(salt); all.set(iv, 16); all.set(ct, 28);
+  return "SC2." + b64u.enc(all);
+}
 async function fingerprint(g, x){
   const d = JSON.stringify({g, t: x.title, a: x.author, d: g === "j"
     ? x.cats.map(c => [c.name, c.clues.map(q => [q.q, q.a, q.k || ""])])
@@ -667,9 +682,17 @@ async function fingerprint(g, x){
     return [...new Uint8Array(b)].slice(0, 8).map(v => v.toString(16).padStart(2, "0")).join("");
   } catch(e) { return ""; }
 }
-function dec(code){
+async function dec(code){
   try {
-    const o = JSON.parse(decodeURIComponent(escape(atob(code.trim().replace(/^SC1\./,"")))));
+    code = String(code || "").replace(/\s+/g, "");
+    let o;
+    if (code.startsWith("SC2.")) {
+      const all = b64u.dec(code.slice(4));
+      const pt = await crypto.subtle.decrypt({name: "AES-GCM", iv: all.subarray(16, 28)}, await keyFor(all.subarray(0, 16)), all.subarray(28));
+      o = JSON.parse(new TextDecoder().decode(pt));
+    } else {
+      o = JSON.parse(decodeURIComponent(escape(atob(code.replace(/^SC1\./, "")))));
+    }
     const str = v => typeof v === "string";
     if (!o || !o.s || !str(o.s.title) || !str(o.s.author)) return null;
     if (o.g === "j" && Array.isArray(o.s.cats) && o.s.cats.length === 5 && o.s.cats.every(c => str(c.name) && Array.isArray(c.clues) && c.clues.length === 4 && c.clues.every(q => str(q.q) && str(q.a) && (q.k == null || str(q.k))))) return o;
@@ -678,14 +701,15 @@ function dec(code){
   return null;
 }
 $("#codeLoad").addEventListener("click", async () => {
-  const o = dec($("#codeIn").value);
+  const o = await dec($("#codeIn").value);
   if (!o) { $("#codeMsg").textContent = "That code didn't work. Check that you copied the whole thing."; return; }
   const who = lookup(o.s.author);
   if (!who) { $("#codeMsg").textContent = "This challenge wasn't made by a student on the class list, so it can't be played here."; return; }
   o.s.author = who;
   if (!full(o.g, o.s)) { $("#codeMsg").textContent = "That challenge has empty questions, so it can't be played. Ask your classmate to finish it."; return; }
   o.s.fp = await fingerprint(o.g, o.s);
-  if (o.g === "j") { J = o.s; store.set("sc_j3", J); } else { M = o.s; store.set("sc_m3", M); }
+  if (o.g === "j") J = o.s; else M = o.s;
+  await keep(o.g);
   setNames(); $("#codeIn").value = "";
   $("#codeMsg").textContent = `Loaded "${o.s.title}" by ${o.s.author}. Press Play ${o.g==="j"?"Jeopardy":"Millionaire"} to start.`;
 });
@@ -739,7 +763,8 @@ $("#eSave").addEventListener("click", async () => {
   if (!s.author) { $("#eMsg").textContent = "Choose your block and name in Made by first."; eP.focus(); return; }
   if (!full(eg, s)) { $("#eMsg").textContent = `Fill in every box first: ${blanks(eg, s)} still empty.`; return; }
   s.fp = await fingerprint(eg, s);
-  if (eg === "j") { J = s; store.set("sc_j3", J); } else { M = s; store.set("sc_m3", M); }
+  if (eg === "j") J = s; else M = s;
+  await keep(eg);
   setNames(); ask(eg === "j" ? "jeop" : "mill");
 });
 $("#eReset").addEventListener("click", () => {
@@ -750,10 +775,11 @@ $("#eReset").addEventListener("click", () => {
 });
 function showCode(s){
   const ready = s.author && full(eg, s);
-  $("#eCode").value = ready ? enc({g:eg, s})
-    : !s.author ? "Choose your block and name in Made by to get your challenge code. Points from your challenge go to that name."
+  const codeSeq = ++encSeq;
+  if (ready) { $("#eCode").value = "Making your code…"; enc({g: eg, s}).then(c => { if (codeSeq === encSeq) { $("#eCode").value = c; $("#eCopy").disabled = false; } }); }
+  else $("#eCode").value = !s.author ? "Choose your block and name in Made by to get your challenge code. Points from your challenge go to that name."
     : `Your code appears when every box is filled in. ${blanks(eg, s)} still empty.`;
-  $("#eCopy").disabled = !ready;
+  $("#eCopy").disabled = true;
   const reg = $("#eReg"), mine = ++regSeq;
   reg.classList.add("hide");
   if (ready && SEND) fingerprint(eg, s).then(fp => {
@@ -762,7 +788,7 @@ function showCode(s){
     reg.classList.remove("hide");
   });
 }
-let regSeq = 0;
+let regSeq = 0, encSeq = 0;
 $("#eCopy").addEventListener("click", () => copy($("#eCode").value, "#eMsg"));
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("#who").classList.add("hide"); });
 
@@ -771,8 +797,26 @@ if (SCOREBOARD) { $("#boardLink").href = SCOREBOARD + "#gid=3"; $("#boardLink").
 $("#musicToggle").addEventListener("click", () => setMusic(!musicOn));
 $("#musicOff").addEventListener("click", () => setMusic(false));
 setMusic(store.get("sc_music") !== false);
-if (J && !J.fp) fingerprint("j", J).then(fp => { J.fp = fp; store.set("sc_j3", J); });
-if (M && !M.fp) fingerprint("m", M).then(fp => { M.fp = fp; store.set("sc_m3", M); });
+async function keep(g){
+  const x = g === "j" ? J : M; if (!x) return;
+  store.set(g === "j" ? "sc_jc" : "sc_mc", await enc({g, s: x}));
+}
+async function restore(){
+  for (const g of ["j", "m"]) {
+    let x = null;
+    const code = store.get(g === "j" ? "sc_jc" : "sc_mc");
+    if (code) { const o = await dec(code); if (o && o.g === g) x = o.s; }
+    const old = store.get(g === "j" ? "sc_j3" : "sc_m3");   /* plain copy from an earlier version */
+    if (!x && old) x = old;
+    store.del(g === "j" ? "sc_j3" : "sc_m3");
+    if (!x) continue;
+    if (!x.fp) x.fp = await fingerprint(g, x);
+    if (g === "j") J = x; else M = x;
+    await keep(g);
+  }
+  setNames();
+}
+restore();
 pP = picker($("#pPick"), () => whoMode());
 rP = picker($("#recPick"), () => recUpdate());
 eP = picker($("#ePick"), () => showCode(readEditor()));
