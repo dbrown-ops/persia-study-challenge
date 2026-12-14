@@ -685,8 +685,11 @@ function jVerdict(ok, head){
 $("#clueForm").addEventListener("submit", e => {
   e.preventDefault();
   if (!jg || jg.ended || jg.out || jg.done[jg.cur.id]) return;
+  if (!$("#clueIn").value.trim()) { $("#clueIn").focus(); return; }
   stopTimer(); stopMusic();
-  const c = jg.cur, given = $("#clueIn").value.trim(), ok = correct(given, c.clue);
+  const c = jg.cur, given = $("#clueIn").value.trim();
+  if (!given) { $("#clueIn").focus(); return; }   /* an empty Enter isn't an answer; time running out still counts */
+  const ok = correct(given, c.clue);
   if (ok) jg.score += c.value;
   jg.done[c.id] = ok ? "✓ correct" : "✗ missed";
   jg.log.push({label:`${c.cat} ${money(c.value)}`, q:c.clue.q, given: given || "(no answer)", right:c.clue.a, ok, p:c.id, raw:given});
@@ -717,13 +720,15 @@ function drawM(){
   playMusic("mill");
   const q = M.qs[mg.i];
   $("#mQ").textContent = q.q;
-  $("#mA").innerHTML = q.c.map((c, k) => `<button class="ans" data-k="${k}"><b>${"ABCD"[k]}:</b><span></span></button>`).join("");
-  $("#mA").querySelectorAll(".ans span").forEach((s, k) => s.textContent = q.c[k]);
-  $("#ladder").innerHTML = LADDER.map((v, k) => `<li class="${k===mg.i?"now":k<mg.i?"won":""} ${[4,9,15].includes(k)?"safe":""} ${k===M_WIN-1?"goal":""}"><span>${k+1}</span>${money(v)}${k===M_WIN-1?" · win":""}</li>`).join("");
+  /* choices come in a new order every round, so "it's B" can't be passed along */
+  mg.order = [0,1,2,3].sort(() => Math.random() - .5);
+  $("#mA").innerHTML = mg.order.map((k, pos) => `<button class="ans" data-k="${k}"><b>${"ABCD"[pos]}:</b><span></span></button>`).join("");
+  $("#mA").querySelectorAll(".ans span").forEach((s, pos) => s.textContent = q.c[mg.order[pos]]);
+  $("#ladder").innerHTML = LADDER.map((v, k) => `<li class="${k===mg.i?"now":k<mg.i?"won":""} ${[4,9,15].includes(k)?"safe":""}"><span>${k+1}</span>${money(v)}</li>`).join("");
   const now = $("#ladder .now"), lad = $("#ladder");
   if (now && lad.scrollWidth > lad.clientWidth) lad.scrollLeft = now.offsetLeft - lad.clientWidth / 2 + now.offsetWidth / 2;
   $("#mScore").textContent = money(mg.right ? LADDER[mg.right-1] : 0);
-  $("#mMsg").textContent = `Question ${mg.i+1} of ${M.qs.length} for ${money(LADDER[mg.i])}`;
+  $("#mMsg").textContent = `Question ${mg.i+1} of ${M.qs.length} · ${mg.right} right so far (need ${M_WIN})`;
   mg.busy = false;
   const round = mg, at = mg.i;
   startTimer($("#mTimer"), () => { if (mg === round && !round.ended && !round.busy && mg.i === at) mTimeUp(); });
@@ -732,8 +737,8 @@ function mTimeUp(){
   stopMusic();
   mg.busy = true;
   const q = M.qs[mg.i], btns = [...$("#mA").children], round = mg;
-  btns.forEach(x => x.disabled = true); btns[q.r].classList.add("right");
-  mg.log.push({label:`Q${mg.i+1} for ${money(LADDER[mg.i])}`, q:q.q, given:"(time ran out)", right:`${"ABCD"[q.r]}: ${q.c[q.r]}`, ok:false, k:-1});
+  btns.forEach(x => x.disabled = true); $(`#mA .ans[data-k="${q.r}"]`).classList.add("right");
+  mg.log.push({label:`Q${mg.i+1} for ${money(LADDER[mg.i])}`, q:q.q, given:"(time ran out)", right:q.c[q.r], ok:false, k:-1});
   mStrike("Time's up!");
   setTimeout(() => { if (mg === round && !round.ended) mNext(); }, 2200);
 }
@@ -752,10 +757,10 @@ $("#mA").addEventListener("click", e => {
   mg.busy = true;
   const q = M.qs[mg.i], k = +b.dataset.k, ok = k === +q.r, btns = [...$("#mA").children], round = mg;
   btns.forEach(x => x.disabled = true); b.classList.add("lock");
-  mg.log.push({label:`Q${mg.i+1} for ${money(LADDER[mg.i])}`, q:q.q, given:`${"ABCD"[k]}: ${q.c[k]}`, right:`${"ABCD"[q.r]}: ${q.c[q.r]}`, ok, k});
+  mg.log.push({label:`Q${mg.i+1} for ${money(LADDER[mg.i])}`, q:q.q, given:q.c[k], right:q.c[q.r], ok, k});
   setTimeout(() => {
     if (mg !== round || round.ended) return;
-    b.classList.remove("lock"); btns[q.r].classList.add("right");
+    b.classList.remove("lock"); $(`#mA .ans[data-k="${q.r}"]`).classList.add("right");
     if (ok) mg.right++; else { b.classList.add("wrong"); mStrike("Wrong answer."); }
     $("#mScore").textContent = money(mg.right ? LADDER[mg.right-1] : 0);
     setTimeout(() => {
@@ -768,7 +773,7 @@ $("#fifty").addEventListener("click", () => {
   if (mg.fifty || mg.busy) return;
   mg.fifty = true; $("#fifty").disabled = true;
   const r = +M.qs[mg.i].r, wrong = [0,1,2,3].filter(k => k !== r).sort(() => Math.random() - .5).slice(0,2);
-  wrong.forEach(k => { const b = $("#mA").children[k]; b.classList.add("gone"); b.disabled = true; });
+  wrong.forEach(k => { const b = $(`#mA .ans[data-k="${k}"]`); b.classList.add("gone"); b.disabled = true; });
   mg.log.fiftyAt = mg.i + 1;
 });
 function finishM(){
