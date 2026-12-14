@@ -84,7 +84,7 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
     <div class="card makecard">
       <h2>Make your challenge</h2>
       <p>Write your own questions and answers from your Persian Empire notes, then challenge your classmates.</p>
-      <ol><li>Pick one game: Jeopardy or Millionaire</li><li>Write your questions and answers</li><li>Register it and share the code</li></ol>
+      <ol><li>Pick one game: Jeopardy or Millionaire</li><li>Write your questions and answers</li><li>Register it and share your challenge ID</li></ol>
       <div class="set" id="makeStatus"></div>
       <button class="btn" data-go2="make" id="makeBtn">Make your challenge</button>
     </div>
@@ -105,12 +105,12 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
     </div>
   </div>
   <div class="load">
-    <h3 style="font-size:26px">Got a challenge from a classmate?</h3>
+    <h3 style="font-size:26px">Play a classmate's challenge</h3>
     <div class="row">
-      <input id="codeIn" placeholder="Paste the challenge code here" aria-label="Challenge code">
-      <button class="btn" id="codeLoad">Load challenge</button>
+      <input id="codeIn" placeholder="Type the challenge ID, like 1A2B-3C4D-5E6F-7A8B" aria-label="Challenge ID" maxlength="40" autocomplete="off">
+      <button class="btn" id="codeLoad">Play it</button>
     </div>
-    <div class="note" id="codeMsg">Loading a code swaps in your classmate's questions. Only finished challenges will load, and only registered ones count for points.</div>
+    <div class="note" id="codeMsg">You'll go to your teacher's scoreboard page to start the round, so be signed in to your school Google account. Only your first try at each classmate's challenge counts.</div>
   </div>
   <div class="load" id="recBox">
     <h3 style="font-size:26px">Check the leaderboard</h3>
@@ -123,14 +123,14 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
   <div class="rules">
     <h3>The points game: first to 3 points against 3 different people</h3>
     <div class="steps">
-      <div><b>1</b>Make a challenge and send your code to classmates.</div>
+      <div><b>1</b>Make a challenge, register it, and send your challenge ID to classmates.</div>
       <div><b>2</b>Play a classmate's challenge. <span class="win">Win</span> and you take a point from them: you +1, they −1.</div>
       <div><b>3</b><span class="lose">Lose</span> and they take a point from you: they +1, you −1.</div>
       <div><b>4</b>Reach 3 points after playing 3 different classmates and you've won the game.</div>
       <div><b>5</b><span class="lose">Locked</span> at 3 points: you can't play classmates' challenges, but they can still play yours. If someone beats your challenge, they take a point and you're back in.</div>
     </div>
     <p class="note" id="winRule"></p>
-    <p class="note">Only your first try at each classmate's challenge counts, and games you play while locked don't count. Playing your own challenge is practice and doesn't change points. Results are checked against your school Google account, so a game sent under someone else's name doesn't count. Only registered challenges count, so register yours before you share it.</p>
+    <p class="note">Only your first try at each classmate's challenge counts. If you're locked, or you play your own challenge, it's practice and no points change. Your teacher's scoreboard checks your answers itself. Once a points round starts, send your results within 30 minutes: if you leave, refresh, or don't send them, the round counts as a loss.</p>
     <a class="btn hide" id="boardLink" target="_blank" rel="noopener">See the leaderboard</a>
   </div>
 </section>
@@ -259,7 +259,8 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
 .qrow h4{margin:0;font-family:"Barlow Condensed";color:var(--gold);font-size:19px}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}
 .share{background:#12205e;border-radius:14px;padding:16px;display:grid;gap:10px}
-.share textarea{min-height:90px;font-size:13px;word-break:break-all}
+.idbox{font:700 clamp(24px,4vw,36px) "Barlow Condensed",sans-serif;letter-spacing:.06em;color:var(--gold);background:#050a30;border-radius:10px;padding:10px 14px}
+.idbox small{display:block;font:500 16px Barlow,sans-serif;letter-spacing:0;color:var(--mute)}
 </style>
 <style>
 .newbar{margin-top:20px;background:#12205e;border:2px solid var(--gold);border-radius:14px;padding:12px 16px;display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}
@@ -292,15 +293,16 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
       <h4>Millionaire</h4><ul><li>Write 16 questions, from easy to hard.</li><li>Give each one 4 answer choices.</li><li>Pick which choice is correct.</li></ul>
       <p>Fill in every box. Your work saves as you type.</p></div>
     <div class="hcard"><h3><b>3</b>Register and share</h3>
-      <ol><li>Click <b>Register this challenge</b>.</li><li>Wait for the page that says <b>"Challenge registered."</b></li><li>Come back and click <b>Copy code</b>.</li><li>Send the code to a classmate.</li></ol>
-      <div class="warn">Skip registering and nobody's games on your challenge will count.</div>
-      <div class="warn">Change a question after registering? Register again.</div></div>
+      <ol><li>Click <b>Register this challenge</b>.</li><li>Wait for the page that says <b>"Challenge registered."</b></li><li>Come back and click <b>Copy challenge ID</b>.</li><li>Send the ID to your classmates.</li></ol>
+      <div class="warn">Your ID only works after you register.</div>
+      <div class="warn">Change a question? Your ID changes too. Register again and send the new ID.</div></div>
     <div class="hcard"><h3><b>4</b>Play a classmate's challenge</h3>
-      <ol><li>Paste their code on the <b>Home</b> page.</li><li>Click <b>Load challenge</b>, then <b>Play</b>.</li><li>Pick your block and your name, then click <b>Start</b>.</li></ol>
+      <ol><li>Type their challenge ID on the <b>Home</b> page and click <b>Play it</b>.</li><li>Your teacher's scoreboard page opens. Click <b>Start the game</b>.</li><li>Back in the game, click <b>Start</b>.</li></ol>
+      <div class="warn">Your round starts as soon as the scoreboard page opens. Play it right away.</div>
       <h4>To win</h4><ul><li><b>Jeopardy:</b> get at least 14 of the 20 clues right.</li><li><b>Millionaire:</b> get at least 10 right before your first wrong answer.</li><li><b>Beat the clock:</b> you have 25 seconds for every question. If time runs out, you lose the game, no matter your score.</li></ul></div>
     <div class="hcard"><h3><b>5</b>Send your results</h3>
       <ol><li>When the game ends, click <b>Send results</b>.</li><li>Wait for the page that says <b>"Results saved."</b></li></ol>
-      <div class="warn">Send your results every time, even if you lose.</div></div>
+      <div class="warn">Send within 30 minutes. If you leave, refresh, or don't send, the round counts as a loss.</div></div>
     <div class="hcard"><h3><b>6</b>Check your points</h3>
       <ol><li>On the <b>Home</b> page, find <b>Check the leaderboard</b>.</li><li>Pick your block and your name.</li><li>Click <b>Open my leaderboard</b>.</li></ol></div>
     <div class="hcard wide"><h3>How points work</h3>
@@ -313,14 +315,14 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
     <div class="hcard"><h3>How to win the whole game</h3>
       <ul><li>Get to <b>3 points</b> after playing <b>3 different classmates</b>.</li><li>At 3 points you're <b>locked</b>: you can't play other challenges, but classmates can still play yours.</li><li>If someone beats your challenge, you lose a point and you're back in the game.</li></ul></div>
     <div class="hcard"><h3>Rules</h3>
-      <ul><li>Make only <b>one</b> challenge: Jeopardy or Millionaire, not both.</li><li>Always pick <b>your own name</b>. Games sent under someone else's name don't count.</li><li>Write real questions from your notes. No trick questions.</li><li>Make sure every answer you type is correct.</li></ul></div>
+      <ul><li>Make only <b>one</b> challenge: Jeopardy or Millionaire, not both.</li><li>Play on <b>your own</b> school Google account. The scoreboard knows who you are from it.</li><li>Write real questions from your notes. No trick questions.</li><li>Make sure every answer you type is correct.</li></ul></div>
   </div>
   <div class="acts"><button class="btn" data-go2="make">Make a challenge</button><button class="ghost" data-go2="home">Back to Home</button></div>
 </section>
 
 <section id="make" class="wrap hide">
   <h2 style="font-size:44px">Make a challenge</h2>
-  <p class="note" style="margin:0;font-size:16px">Write your own questions and answers from the Rise and Fall of the Persian Empire slides. Fill in every box, then copy your challenge code and send it to a classmate. They paste it on the Home page and play, and their results go to your teacher. Your work saves in this browser as you type.</p>
+  <p class="note" style="margin:0;font-size:16px">Write your own questions and answers from the Rise and Fall of the Persian Empire slides. Fill in every box, register your challenge, then send your challenge ID to classmates. They type it on the Home page to play, and their results go to your teacher. Your work saves in this browser as you type.</p>
   <div class="warn" style="margin:0">Pick <b>one</b> game: Jeopardy <b>or</b> Millionaire. Each student can make only one challenge.</div>
   <div class="seg" role="group" aria-label="Which game">
     <button id="eJ" aria-pressed="true">Jeopardy</button>
@@ -337,10 +339,14 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
     <button class="ghost" id="eReset">Start over</button>
   </div>
   <div class="share">
-    <h3 style="font-size:24px">Challenge code</h3>
-    <textarea id="eCode" readonly aria-label="Challenge code"></textarea>
-    <div class="acts"><a class="btn hide" id="eReg" target="_blank" rel="noopener">Register this challenge</a><button class="btn" id="eCopy">Copy code</button><span class="note" id="eMsg"></span></div>
-    <div class="note" id="eRegNote">Register your challenge before you share the code: games played on an unregistered challenge don't count. If you change any question after registering, register again.</div>
+    <h3 style="font-size:24px">Share your challenge</h3>
+    <div class="note" style="font-size:16px"><b>1.</b> Click Register this challenge. <b>2.</b> Wait for "Challenge registered." <b>3.</b> Copy your challenge ID and send it to classmates.</div>
+    <div class="idbox" id="eCode" aria-live="polite"></div>
+    <div class="acts">
+      <form id="eReg" class="hide" method="post" target="_blank"><input type="hidden" name="action" value="register"><input type="hidden" name="Challenge"><input type="hidden" name="Title"><input type="hidden" name="Json"><input type="hidden" name="Code"><button class="btn">Register this challenge</button></form>
+      <button class="btn" id="eCopy">Copy challenge ID</button><span class="note" id="eMsg"></span>
+    </div>
+    <div class="note" id="eRegNote">Your ID works only after you register. If you change any question, your ID changes: register again and send the new ID.</div>
   </div>
 </section>
 </main>
@@ -354,6 +360,15 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
 .sugg button{min-height:40px;font-size:17px;background:#0b1240;color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:0 14px}
 .note.ok{color:#7dffb3}.note.bad{color:#ffb3b5}
 </style>
+<div class="modal hide" id="ready" role="dialog" aria-modal="true" aria-labelledby="readyH">
+  <form id="readyForm">
+    <h3 id="readyH">Ready?</h3>
+    <div class="note" id="readySet"></div>
+    <div class="outcome p" id="readyMode" style="font-size:21px"></div>
+    <div class="note">You have 25 seconds for every question. Don't refresh or close this page until you've sent your results.</div>
+    <div class="acts"><button class="btn">Start</button></div>
+  </form>
+</div>
 <div class="modal hide" id="who" role="dialog" aria-modal="true" aria-labelledby="whoH">
   <form id="whoForm">
     <h3 id="whoH">Who's playing?</h3>
@@ -479,16 +494,16 @@ function makeStatus(){
 }
 function setNames(){
   makeStatus();
-  const lbl = x => `Loaded: "${x.title}"` + (x.own ? " (your own challenge, practice)" : lookup(x.author) ? ` by ${x.author}` : "");
-  $("#jSetName").textContent = J ? lbl(J) : "No challenge loaded yet. Paste a classmate's code below, or make your own.";
-  $("#mSetName").textContent = M ? lbl(M) : "No challenge loaded yet. Paste a classmate's code below, or make your own.";
+  const lbl = x => `Practice: "${x.title}"` + (x.own ? " (your own challenge)" : "") + ". To play a classmate's challenge for points, type their challenge ID below.";
+  $("#jSetName").textContent = J ? lbl(J) : "To play a classmate's challenge, type their challenge ID below.";
+  $("#mSetName").textContent = M ? lbl(M) : "To play a classmate's challenge, type their challenge ID below.";
 }
 let player = {name:"", chal:""}, pending = null, last = {view:"home"};
 function ask(game){
   const s = game === "jeop" ? J : M;
   if (!s) {
     show("home");
-    $("#codeMsg").textContent = `To play ${game==="jeop"?"Jeopardy":"Millionaire"}, paste a classmate's challenge code here, or go to Make a challenge and write your own.`;
+    $("#codeMsg").textContent = `To play ${game==="jeop"?"Jeopardy":"Millionaire"}, type a classmate's challenge ID here, or go to Make a challenge and write your own.`;
     $("#codeIn").focus(); return;
   }
   pending = game;
@@ -498,17 +513,14 @@ function ask(game){
   $("#who").classList.remove("hide"); pP.focus();
 }
 const creatorOf = x => lookup(x.author) || "a classmate";   /* old codes carry a name; new ones don't */
-function isRanked(setObj, name){
-  if (setObj.own) return false;
-  const a = lookup(setObj.author);
-  return !a || !name || lookup(name) !== a;
-}
+/* Points rounds start only from the scoreboard page (see takeRound), so every other round is practice. */
+function isRanked(){ return false; }
 function whoMode(){
   const s = pending === "jeop" ? J : M, name = pP.value, el = $("#whoMode");
   const rule = pending === "jeop" ? `Get ${J_WIN} of 20 right to win.` : `Answer ${M_WIN} questions correctly to win.`;
   const me = lookup(name), ranked = isRanked(s, me), op = lookup(s.author) || "the classmate who made it";
   if (s.own) el.textContent = "This is your own challenge, so it's practice only. " + rule;
-  else if (!ranked) el.textContent = "This is your own challenge, so it's practice only. " + rule;
+  else if (!ranked) el.textContent = "Practice round: no points change. " + rule;
   else el.textContent = `Points round against ${op}. ${rule} Win: you +1, they −1. Lose: they +1, you −1. (If this is your own challenge, it won't count.)`;
   const ru = me ? recUrl(me) : SCOREBOARD;
   $("#whoLock").classList.toggle("hide", !ranked || !ru); if (ru) $("#whoRec").href = ru;
@@ -634,7 +646,7 @@ function jTimeUp(){
   const c = jg.cur;
   jg.timedOut = true;
   jg.done[c.id] = "⏱ time";
-  jg.log.push({label:`${c.cat} ${money(c.value)}`, q:c.clue.q, given:"(time ran out)", right:c.clue.a, ok:false});
+  jg.log.push({label:`${c.cat} ${money(c.value)}`, q:c.clue.q, given:"(time ran out)", right:c.clue.a, ok:false, p:c.id, raw:""});
   const v = $("#clueV");
   v.className = "verdict bad";
   v.innerHTML = "Time's up! You lose this game.<small></small>";
@@ -649,7 +661,7 @@ $("#clueForm").addEventListener("submit", e => {
   const c = jg.cur, given = $("#clueIn").value.trim(), ok = correct(given, c.clue);
   if (ok) jg.score += c.value;
   jg.done[c.id] = ok ? "✓ correct" : "✗ missed";
-  jg.log.push({label:`${c.cat} ${money(c.value)}`, q:c.clue.q, given: given || "(no answer)", right:c.clue.a, ok});
+  jg.log.push({label:`${c.cat} ${money(c.value)}`, q:c.clue.q, given: given || "(no answer)", right:c.clue.a, ok, p:c.id, raw:given});
   const v = $("#clueV");
   v.className = "verdict " + (ok ? "ok" : "bad");
   v.innerHTML = (ok ? "Correct!" : "Not quite.") + `<small></small>`;
@@ -707,7 +719,7 @@ $("#mA").addEventListener("click", e => {
   mg.busy = true;
   const q = M.qs[mg.i], k = +b.dataset.k, ok = k === +q.r, btns = [...$("#mA").children], round = mg;
   btns.forEach(x => x.disabled = true); b.classList.add("lock");
-  mg.log.push({label:`Q${mg.i+1} for ${money(LADDER[mg.i])}`, q:q.q, given:`${"ABCD"[k]}: ${q.c[k]}`, right:`${"ABCD"[q.r]}: ${q.c[q.r]}`, ok});
+  mg.log.push({label:`Q${mg.i+1} for ${money(LADDER[mg.i])}`, q:q.q, given:`${"ABCD"[k]}: ${q.c[k]}`, right:`${"ABCD"[q.r]}: ${q.c[q.r]}`, ok, k});
   setTimeout(() => {
     if (mg !== round || round.ended) return;
     b.classList.remove("lock"); btns[q.r].classList.add("right"); if (!ok) b.classList.add("wrong");
@@ -750,7 +762,7 @@ function results(r){
   });
   const o = $("#rOutcome"), c = player.chal;
   let winner = "Practice", loser = "Practice";
-  if (!c) { o.className = "outcome p"; o.innerHTML = `Practice round: no points changed.<small></small>`; o.querySelector("small").textContent = (r.timeUp ? "Time ran out on a question, so this round is a loss." : `You needed ${r.need} to win.`) + " Load a classmate's challenge to play for points."; }
+  if (!c) { o.className = "outcome p"; o.innerHTML = `Practice round: no points changed.<small></small>`; o.querySelector("small").textContent = (r.timeUp ? "Time ran out on a question, so this round is a loss." : `You needed ${r.need} to win.`) + " To play for points, type a classmate's challenge ID on the Home page."; }
   else if (r.win) { winner = player.name; loser = c; o.className = "outcome w"; o.innerHTML = `You beat this challenge! You +1, the classmate who made it −1.<small>Send your results so the point counts.</small>`; }
   else { winner = c; loser = player.name; o.className = "outcome l"; o.innerHTML = `This challenge beat you. The classmate who made it +1, you −1.<small></small>`; o.querySelector("small").textContent = (r.timeUp ? "Time ran out on a question, so this round is a loss." : `You needed ${r.need} to win.`) + " Send your results anyway: every round has to be reported."; }
   const fields = {
@@ -760,16 +772,22 @@ function results(r){
     DETAILS: r.items.map((x,i) => `${i+1}. ${x.ok?"✓":"✗"} ${x.label}${x.ok?"":` (said: ${x.given})`}`).join(" | ").slice(0,1500)
   };
   last.text = Object.entries(fields).map(([k,v]) => `${k}: ${v}`).join("\n");
-  const s = $("#rSend");
-  if (SEND) {
-    const q = new URLSearchParams({Player: fields.PLAYER, Challenger: fields.CHALLENGER, Game: fields.GAME, Score: fields.SCORE,
-      Missed: fields.MISSED, Details: fields.DETAILS, Winner: fields.WINNER, Loser: fields.LOSER, Challenge: r.set.fp || "", Outcome: !c ? "Practice" : r.win ? "Win" : "Loss", id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8)});
-    s.innerHTML = `<h3 style="font-size:26px">Send your results to your teacher</h3><div class="note">Opens a page that saves this round to your teacher's scoreboard. Be signed in to your DeMatha Google account. Points count only when your account matches the name you played as.</div><a class="btn" target="_blank" rel="noopener">Send results</a>`;
-    s.querySelector("a").href = SEND + "?" + q.toString();
-    s.querySelector("a").addEventListener("click", () => { last.sent = true; $("#rWarn").textContent = ""; });
+  const s = $("#rSend"), round = r.set.round;
+  if (round && round.mode === "ranked" && SEND) {
+    const answers = r.game === "Jeopardy" ? r.items.map(x => ({p: x.p, g: x.raw || ""})) : r.items.filter(x => x.k != null).map(x => x.k);
+    s.innerHTML = `<h3 style="font-size:26px">Send your results to your teacher</h3><div class="note">Your teacher's scoreboard checks your answers and saves this round. Be signed in to your DeMatha Google account.</div>
+      <form method="post" target="_blank"><input type="hidden" name="action" value="result"><input type="hidden" name="id"><input type="hidden" name="Answers"><input type="hidden" name="TimeUp"><button class="btn">Send results</button></form>
+      <div class="note">Send within 30 minutes. If you don't, this round counts as a loss.</div>`;
+    const f = s.querySelector("form");
+    const el = f.elements; f.setAttribute("action", SEND); el.namedItem("id").value = round.id; el.namedItem("Answers").value = JSON.stringify(answers); el.namedItem("TimeUp").value = r.timeUp ? "1" : "0";
+    f.addEventListener("submit", () => { last.sent = true; $("#rWarn").textContent = ""; });
   } else {
-    s.innerHTML = `<h3 style="font-size:26px">Send your results to your teacher</h3><div class="note">Your teacher hasn't connected the scoreboard yet. Copy your results and send them the way your teacher asks.</div><div class="acts"><button class="btn" id="rCopy">Copy my results</button><span class="note" id="rCopied"></span></div>`;
-    $("#rCopy").addEventListener("click", () => copy(last.text, "#rCopied"));
+    last.sent = true;
+    s.innerHTML = `<h3 style="font-size:26px">Practice round</h3><div class="note">Nothing to send: practice rounds don't change points. To play for points, type a classmate's challenge ID on the Home page.</div>`;
+  }
+  if (round) {   /* a round from the scoreboard is played once: put your own challenge back */
+    if (r.game === "Jeopardy") J = roundPrev; else M = roundPrev;
+    roundPrev = null; setNames();
   }
   const rr = recUrl(player.name);
   $("#rRec").classList.toggle("hide", !rr); if (rr) $("#rRec").href = rr;
@@ -817,10 +835,12 @@ async function enc(o){
   const all = new Uint8Array(28 + ct.length); all.set(salt); all.set(iv, 16); all.set(ct, 28);
   return "SC2." + b64u.enc(all);
 }
-async function fingerprint(g, x){
-  const d = JSON.stringify({g, t: x.title, a: x.author, d: g === "j"
+const fpJson = (g, x) => JSON.stringify({g, t: x.title, a: x.author, d: g === "j"
     ? x.cats.map(c => [c.name, c.clues.map(q => [q.q, q.a, q.k || ""])])
     : x.qs.map(q => [q.q, q.c, +q.r])});
+const showId = fp => fp.toUpperCase().match(/.{4}/g).join("-");
+async function fingerprint(g, x){
+  const d = fpJson(g, x);
   try {
     const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(d));
     return [...new Uint8Array(b)].slice(0, 8).map(v => v.toString(16).padStart(2, "0")).join("");
@@ -844,16 +864,43 @@ async function dec(code){
   } catch(e){}
   return null;
 }
-$("#codeLoad").addEventListener("click", async () => {
-  const o = await dec($("#codeIn").value);
-  if (!o) { $("#codeMsg").textContent = "That code didn't work. Check that you copied the whole thing."; return; }
-  o.s.author = lookup(o.s.author) || ""; delete o.s.own;
-  if (!full(o.g, o.s)) { $("#codeMsg").textContent = "That challenge has empty questions, so it can't be played. Ask your classmate to finish it."; return; }
-  o.s.fp = await fingerprint(o.g, o.s);
-  if (o.g === "j") J = o.s; else M = o.s;
-  await keep(o.g);
-  setNames(); $("#codeIn").value = "";
-  $("#codeMsg").textContent = `Loaded "${o.s.title}". Press Play ${o.g==="j"?"Jeopardy":"Millionaire"} to start.`;
+$("#codeLoad").addEventListener("click", () => {
+  const raw = $("#codeIn").value.trim();
+  if (/^SC\d\./i.test(raw)) { $("#codeMsg").textContent = "That's an old-style code. Ask your classmate for their challenge ID instead: it looks like 1A2B-3C4D-5E6F-7A8B."; return; }
+  const fp = raw.toLowerCase().replace(/[\s-]/g, "");
+  if (!/^[0-9a-f]{16}$/.test(fp)) { $("#codeMsg").textContent = "That ID doesn't look right. It has 16 letters and numbers, like 1A2B-3C4D-5E6F-7A8B."; return; }
+  if (!SEND) { $("#codeMsg").textContent = "Your teacher hasn't connected the scoreboard yet."; return; }
+  location.href = SEND + "?" + new URLSearchParams({action: "start", Challenge: fp}).toString();
+});
+
+/* ---------- rounds started on the scoreboard page ---------- */
+let roundPrev = null, readyGame = null;
+async function takeRound(){
+  const m = /^#r=([A-Za-z0-9_-]+)$/.exec(location.hash);
+  if (!m) return;
+  history.replaceState(null, "", location.pathname + location.search);   /* refreshing can't replay the round */
+  const fail = msg => { show("home"); $("#codeMsg").textContent = msg; };
+  let tk;
+  try { tk = JSON.parse(new TextDecoder().decode(b64u.dec(m[1]))); } catch(e) { return fail("That round link didn't work. Type the challenge ID again."); }
+  if (!tk || !/^[0-9a-f]{32}$/.test(tk.id) || !/^[0-9a-f]{16}$/.test(tk.fp) || !["j","m"].includes(tk.g)) return fail("That round link didn't work. Type the challenge ID again.");
+  const used = store.get("sc_used") || [];
+  if (used.includes(tk.id)) return fail("That round was already played. Each round can be played only once.");
+  store.set("sc_used", used.concat(tk.id).slice(-300));
+  const o = await dec(tk.code);
+  if (!o || o.g !== tk.g || !full(o.g, o.s) || await fingerprint(o.g, o.s) !== tk.fp) return fail("That challenge didn't load. Ask your classmate to register it again and send you the new ID.");
+  o.s.fp = tk.fp; o.s.round = {id: tk.id, mode: tk.m === "ranked" ? "ranked" : "practice"}; delete o.s.own;
+  if (o.g === "j") { roundPrev = J; J = o.s; } else { roundPrev = M; M = o.s; }
+  player = {name: lookup(tk.p) || tk.p, chal: o.s.round.mode === "ranked" ? (lookup(tk.c) || tk.c) : ""};
+  readyGame = o.g === "j" ? "jeop" : "mill";
+  const rule = o.g === "j" ? `Get ${J_WIN} of 20 right to win.` : `Answer ${M_WIN} questions correctly to win.`;
+  $("#readySet").textContent = `${o.g === "j" ? "Jeopardy" : "Millionaire"}: ${o.s.title} · playing as ${player.name}`;
+  $("#readyMode").textContent = player.chal ? `Points round against ${player.chal}. ${rule} Win: you +1, they −1. Lose: they +1, you −1.` : `Practice round: no points change. ${rule}`;
+  show("home"); $("#ready").classList.remove("hide"); $("#readyForm .btn").focus();
+}
+$("#readyForm").addEventListener("submit", e => {
+  e.preventDefault();
+  $("#ready").classList.add("hide");
+  readyGame === "jeop" ? startJ() : startM();
 });
 
 /* ---------- editor ---------- */
@@ -887,14 +934,14 @@ function drawEditor(){
     $("#eBody").innerHTML = s.cats.map((c, ci) => `<details ${ci===0?"open":""}><summary>Category ${ci+1}: <span class="cn">${esc(c.name)}</span></summary>
       <label>Category name<input data-c="${ci}" value="${esc(c.name)}" maxlength="40" placeholder="${ph[ci]}"></label>
       ${c.clues.map((q, r) => `<div class="qrow"><h4>$${(r+1)*200}${r===0?" · easiest":r===3?" · hardest":""}</h4>
-        <label>Clue (write it as a statement)<textarea data-c="${ci}" data-r="${r}" data-f="q" rows="2" placeholder="${ci+r===0?"e.g. This 1,600-mile highway had relay stations for messengers.":""}">${esc(q.q)}</textarea></label>
-        <div class="opts"><label>Correct answer<input data-c="${ci}" data-r="${r}" data-f="a" value="${esc(q.a)}" placeholder="${ci+r===0?"e.g. What is the Royal Road?":""}"></label>
-        <label>Other answers that count (optional, separate with |)<input data-c="${ci}" data-r="${r}" data-f="k" value="${esc(q.k)}" placeholder="${ci+r===0?"e.g. royal road":""}"></label></div></div>`).join("")}
+        <label>Clue (write it as a statement)<textarea data-c="${ci}" data-r="${r}" data-f="q" rows="2" maxlength="300" placeholder="${ci+r===0?"e.g. This 1,600-mile highway had relay stations for messengers.":""}">${esc(q.q)}</textarea></label>
+        <div class="opts"><label>Correct answer<input data-c="${ci}" data-r="${r}" data-f="a" maxlength="120" value="${esc(q.a)}" placeholder="${ci+r===0?"e.g. What is the Royal Road?":""}"></label>
+        <label>Other answers that count (optional, separate with |)<input data-c="${ci}" data-r="${r}" data-f="k" maxlength="200" value="${esc(q.k)}" placeholder="${ci+r===0?"e.g. royal road":""}"></label></div></div>`).join("")}
     </details>`).join("");
   } else {
     $("#eBody").innerHTML = `<details open><summary>16 questions, easiest to hardest</summary>${s.qs.map((q, i) => `<div class="qrow"><h4>Question ${i+1} · ${money(LADDER[i])}</h4>
-      <label>Question<textarea data-i="${i}" data-f="q" rows="2" placeholder="${i===0?"e.g. What was a satrap?":""}">${esc(q.q)}</textarea></label>
-      <div class="opts">${q.c.map((c, k) => `<label>${"ABCD"[k]}<input data-i="${i}" data-k="${k}" value="${esc(c)}"></label>`).join("")}
+      <label>Question<textarea data-i="${i}" data-f="q" rows="2" maxlength="300" placeholder="${i===0?"e.g. What was a satrap?":""}">${esc(q.q)}</textarea></label>
+      <div class="opts">${q.c.map((c, k) => `<label>${"ABCD"[k]}<input data-i="${i}" data-k="${k}" maxlength="120" value="${esc(c)}"></label>`).join("")}
       <label>Correct answer<select data-i="${i}" data-f="r">${[0,1,2,3].map(k => `<option value="${k}" ${+q.r===k?"selected":""}>${"ABCD"[k]}</option>`).join("")}</select></label></div></div>`).join("")}</details>`;
   }
   wipe = false; $("#eReset").textContent = "Start over"; $("#eMsg").textContent = "";
@@ -934,21 +981,22 @@ $("#eReset").addEventListener("click", () => {
   drawEditor(); $("#eMsg").textContent = "Erased. You're starting with a blank challenge.";
 });
 function showCode(s){
-  const ready = full(eg, s);
-  const codeSeq = ++encSeq;
-  if (ready) { $("#eCode").value = "Making your code…"; enc({g: eg, s}).then(c => { if (codeSeq === encSeq) { $("#eCode").value = c; $("#eCopy").disabled = false; } }); }
-  else $("#eCode").value = `Your code appears when every box is filled in. ${blanks(eg, s)} still empty.`;
-  $("#eCopy").disabled = true;
-  const reg = $("#eReg"), mine = ++regSeq;
-  reg.classList.add("hide");
-  if (ready && SEND) fingerprint(eg, s).then(fp => {
+  const ready = full(eg, s), mine = ++regSeq, box = $("#eCode"), reg = $("#eReg");
+  reg.classList.add("hide"); $("#eCopy").disabled = true; box.dataset.id = "";
+  if (!ready) { box.innerHTML = `<small></small>`; box.querySelector("small").textContent = `Your challenge ID appears when every box is filled in. ${blanks(eg, s)} still empty.`; return; }
+  box.innerHTML = `<small>Making your challenge ID…</small>`;
+  Promise.all([fingerprint(eg, s), enc({g: eg, s})]).then(([fp, code]) => {
     if (mine !== regSeq || !fp) return;
-    reg.href = SEND + "?" + new URLSearchParams({action: "register", Challenge: fp, Title: s.title, Game: eg === "j" ? "Jeopardy" : "Millionaire"}).toString();
-    reg.classList.remove("hide");
+    box.textContent = showId(fp); box.dataset.id = showId(fp);
+    $("#eCopy").disabled = false;
+    if (SEND) {
+      const el = reg.elements; reg.setAttribute("action", SEND); el.namedItem("Challenge").value = fp; el.namedItem("Title").value = s.title; el.namedItem("Json").value = fpJson(eg, s); el.namedItem("Code").value = code;
+      reg.classList.remove("hide");
+    }
   });
 }
-let regSeq = 0, encSeq = 0;
-$("#eCopy").addEventListener("click", () => copy($("#eCode").value, "#eMsg"));
+let regSeq = 0;
+$("#eCopy").addEventListener("click", () => { if ($("#eCode").dataset.id) copy($("#eCode").dataset.id, "#eMsg"); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("#who").classList.add("hide"); });
 
 $("#winRule").textContent = `What counts as a win: Jeopardy, at least ${J_WIN} of 20 clues right (clues you skip count as missed). Millionaire, at least ${M_WIN} questions right before your first miss. In both games, you have ${TIME} seconds per question: if time runs out, you lose.`;
@@ -975,7 +1023,8 @@ async function restore(){
   }
   setNames();
 }
-restore();
+restore().then(takeRound);
+window.addEventListener("hashchange", () => { if (!inRound()) takeRound(); });
 pP = picker($("#pPick"), () => whoMode());
 rP = picker($("#recPick"), () => recUpdate());
 setNames();
