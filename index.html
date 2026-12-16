@@ -992,14 +992,12 @@ function results(r){
     const answers = r.game === "Jeopardy" ? r.items.map(x => ({p: x.p, g: x.raw || ""})) : r.items.map(x => x.k == null ? -1 : x.k);
     s.innerHTML = `<h3 style="font-size:26px">Send your results to your teacher</h3><div class="note">Your teacher's scoreboard checks your answers and saves this round. Be signed in to your DeMatha Google account.</div>
       <form method="post" target="_blank"><input type="hidden" name="action" value="result"><input type="hidden" name="id"><input type="hidden" name="Answers"><input type="hidden" name="TimeUp"><button class="btn">Send results</button></form>
-      <div class="note" id="autoMsg">Sending your results to the scoreboard automatically…</div>
-      <div class="note">If it doesn't say Saved in a few seconds, press Send results (within 30 minutes, or the round counts as a loss).</div>`;
+      <div class="note" id="autoMsg"></div>`;
     const f = s.querySelector("form");
     const el = f.elements; f.setAttribute("action", SEND); el.namedItem("id").value = round.id; el.namedItem("Answers").value = JSON.stringify(answers); el.namedItem("TimeUp").value = r.left ? "left" : "0";
     f.addEventListener("submit", () => { last.sent = true; $("#rWarn").textContent = ""; endLive(); });
     saveLive();   /* round over: if the tab closes now, the student can come back and send it */
-    autoSend(f, round.id);   /* sent right away in the background, so pressing Send results isn't needed */
-    setTimeout(() => { if (!last.sent && last.r === r) showNag(); }, 9000);   /* only if the automatic send didn't work */
+    autoSend(f, round.id);   /* sent on its own after a short countdown, so pressing Send results isn't needed */
   } else {
     last.sent = true;
     s.innerHTML = `<h3 style="font-size:26px">Practice round</h3><div class="note">Nothing to send: practice rounds don't change points. To play for points, type a classmate's challenge ID on the Home page.</div>`;
@@ -1012,27 +1010,30 @@ function results(r){
   $("#rRec").classList.toggle("hide", !rr); if (rr) $("#rRec").href = rr;
   show("results");
 }
-/* Automatic sending: the same form is posted into a hidden frame. The scoreboard's reply page posts a message back. */
-let autoId = null;
+/* Automatic sending: when a points round is over, this tab goes to the scoreboard on its own after a short countdown
+   (a hidden frame can't be used: Google won't open the scoreboard inside another site). The scoreboard saves the round
+   and sends the student back here with #sent=<round id>. */
+let autoTimer = null;
 function autoSend(f, id){
-  let fr = $("#scAuto");
-  if (!fr) { fr = document.createElement("iframe"); fr.id = "scAuto"; fr.name = "scAuto"; fr.title = "Saving results"; fr.style.display = "none"; document.body.appendChild(fr); }
-  const af = f.cloneNode(true); af.target = "scAuto"; af.style.display = "none"; af.removeAttribute("id");
-  document.body.appendChild(af); autoId = id;
-  try { af.submit(); } catch(e) {}
-  setTimeout(() => af.remove(), 60000);
+  clearInterval(autoTimer);
+  let left = 10;
+  const m = () => $("#autoMsg");
+  const go = () => {
+    clearInterval(autoTimer); if (last.sent) return;
+    last.sent = true; $("#sendNag").classList.add("hide");
+    if (live) { live.autoSentAt = Date.now(); live.autoTries = (live.autoTries || 0) + 1; putLive(live); }
+    const af = f.cloneNode(true); af.target = "_self"; af.style.display = "none"; document.body.appendChild(af);
+    if (m()) m().textContent = "Sending your results to the scoreboard…";
+    af.submit();
+  };
+  const tick = () => {
+    if (last.sent) { clearInterval(autoTimer); return; }
+    if (m()) m().innerHTML = `Your results go to the scoreboard automatically in <b>${left}</b> second${left === 1 ? "" : "s"}. <button type="button" class="btn" id="sendNow">Send now</button>`;
+    $("#sendNow")?.addEventListener("click", go);
+    if (left-- <= 0) go();
+  };
+  tick(); autoTimer = setInterval(tick, 1000);
 }
-window.addEventListener("message", e => {
-  const d = e.data;
-  if (!d || d.sc !== "result" || !autoId || d.id !== autoId || !/^https:\/\/([a-z0-9-]+\.)*(google\.com|googleusercontent\.com)$/.test(e.origin)) return;
-  const m = $("#autoMsg");
-  if (d.ok) {
-    last.sent = true; endLive(); $("#rWarn").textContent = ""; $("#sendNag").classList.add("hide");
-    if (m) { m.className = "note ok"; m.textContent = "✓ Saved to the scoreboard automatically. You can close this tab."; }
-  } else if (m) {
-    m.className = "note"; m.textContent = `The scoreboard said: ${d.title}. Press Send results to see why.`;
-  }
-});
 /* The leaderboard opens in a popup from the teacher's scoreboard page (a PDF of the current scores),
    so students never open the spreadsheet itself. */
 function recUrl(name){
@@ -1193,6 +1194,14 @@ async function loadTok(tk){
 }
 async function takeRound(){
   const fail = msg => { show("home"); $("#codeMsg").textContent = msg; };
+  const sent = /^#sent=([0-9a-f]{32})$/.exec(location.hash);
+  if (sent) {   /* back from the scoreboard after it saved this round */
+    history.replaceState(null, "", location.pathname + location.search);
+    const lv = getLive(), lt = lv && lv.tok && decodeTok(lv.tok);
+    if (lt && lt.id === sent[1]) endLive();
+    show("home"); $("#codeMsg").className = "note ok"; $("#codeMsg").textContent = "✓ Your results were saved to the scoreboard.";
+    return;
+  }
   const m = /^#r=([A-Za-z0-9_-]+)$/.exec(location.hash);
   if (!m) {   /* no new round: is there an unfinished points round to continue? */
     const lv = getLive();
@@ -1246,7 +1255,8 @@ async function takeRound(){
 /* A round that is completely over but wasn't sent: send it on its own (the results show and go to the scoreboard). */
 function autoFinish(){
   const st = resumeState || {};
-  if (st.ended || st.left || st.tampered) setTimeout(() => { if (resumeOffer && !$("#ready").classList.contains("hide")) $("#readyForm").requestSubmit(); }, 600);
+  const wait = live && live.autoSentAt ? Math.max(600, live.autoSentAt + 20000 - Date.now()) : 600;   /* just tried: give that send time first */
+  if ((st.ended || st.left || st.tampered) && !(live && live.autoTries >= 2)) setTimeout(() => { if (resumeOffer && !$("#ready").classList.contains("hide")) $("#readyForm").requestSubmit(); }, wait);
 }
 /* What the ready box says when an unfinished points round is found in this browser. */
 function resumeText(){
