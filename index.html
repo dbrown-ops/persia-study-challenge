@@ -372,7 +372,7 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
     <div class="note" id="readySet"></div>
     <div class="outcome p" id="readyMode" style="font-size:21px"></div>
     <div class="note">You have 40 seconds for every question, and 3 strikes ends the game. Don't refresh or close this page until you've sent your results.</div>
-    <div class="acts"><button class="btn">Start</button></div>
+    <div class="acts"><button class="btn" id="readyGo">Start</button><button type="button" class="ghost" id="readyCancel">Cancel</button></div>
   </form>
 </div>
 <div class="modal hide" id="sendNag" role="dialog" aria-modal="true" aria-labelledby="sendNagH">
@@ -381,17 +381,6 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
     <div class="outcome p" style="font-size:20px">This points round isn't saved until you send it.</div>
     <div class="note" style="font-size:17px">If you don't send it within 30 minutes, it counts as a <b>loss</b> for you. It only takes one click.</div>
     <div class="acts"><button class="btn" id="nagSend" style="font-size:24px;padding:16px 30px">Send results</button><button type="button" class="btn ghost" id="nagLater">Not yet</button></div>
-  </form>
-</div>
-<div class="modal hide" id="who" role="dialog" aria-modal="true" aria-labelledby="whoH">
-  <form id="whoForm">
-    <h3 id="whoH">Who's playing?</h3>
-    <div class="note" id="whoSet"></div>
-    <div><label>Your block and name</label><div class="pick" id="pPick"></div></div>
-    <div class="note" id="pCheck">Choose your block, then your name.</div>
-    <div class="outcome p" id="whoMode" style="font-size:21px"></div>
-    <div class="note hide" id="whoLock">If you have 3 points, you're locked and this game won't count. <a id="whoRec" target="_blank" rel="noopener" style="color:var(--gold)">Check the leaderboard</a> before you play.</div>
-    <div class="acts"><button class="btn">Start</button><button type="button" class="ghost" id="whoCancel">Cancel</button></div>
   </form>
 </div>
 
@@ -528,28 +517,17 @@ function ask(game){
     $("#codeMsg").textContent = `To play ${game==="jeop"?"Jeopardy":"Millionaire"}, type a classmate's challenge ID here, or go to Make a challenge and write your own.`;
     $("#codeIn").focus(); return;
   }
-  pending = game;
-  $("#whoSet").textContent = `${game==="jeop"?"Jeopardy":"Millionaire"}: ${s.title}` + (s.own ? " (your own challenge)" : lookup(s.author) ? ` (made by ${s.author})` : "");
-  pP.value = player.name;
-  whoMode();
-  $("#who").classList.remove("hide"); pP.focus();
+  /* No names here: only the scoreboard page (your school account) can start a points round. */
+  player = {name: "", chal: ""}; live = null; resumeState = null; readyGame = game;
+  const rule = (game === "jeop" ? `Get ${J_WIN} of 20 right to win.` : `Get ${M_WIN} of 16 right to win.`) + " 3 strikes and you're out.";
+  $("#readySet").textContent = `${game==="jeop"?"Jeopardy":"Millionaire"}: ${s.title}` + (s.own ? " (your own challenge)" : "");
+  $("#readyMode").textContent = `Practice round: no points change, and nothing is sent to the scoreboard. ${rule} To play a classmate for points, type their challenge ID on the Home page.`;
+  $("#readyGo").textContent = "Start practice"; $("#readyCancel").classList.remove("hide");
+  $("#ready").classList.remove("hide"); $("#readyGo").focus();
 }
 const creatorOf = x => lookup(x.author) || "a classmate";   /* old codes carry a name; new ones don't */
 /* Points rounds start only from the scoreboard page (see takeRound), so every other round is practice. */
 function isRanked(){ return false; }
-function whoMode(){
-  const s = pending === "jeop" ? J : M, name = pP.value, el = $("#whoMode");
-  const rule = (pending === "jeop" ? `Get ${J_WIN} of 20 right to win.` : `Get ${M_WIN} of 16 right to win.`) + " 3 strikes and you're out.";
-  const me = lookup(name), ranked = isRanked(s, me), op = lookup(s.author) || "the classmate who made it";
-  if (s.own) el.textContent = "This is your own challenge, so it's practice only. " + rule;
-  else if (!ranked) el.textContent = "Practice round: no points change. " + rule;
-  else el.textContent = `Points round against ${op}. ${rule} Win: you +1, they −1. Lose: they +1, you −1. (If this is your own challenge, it won't count.)`;
-  const ru = me ? recUrl(me) : SCOREBOARD;
-  $("#whoLock").classList.toggle("hide", !ranked || !ru); if (ru) $("#whoRec").href = ru;
-  const chk = $("#pCheck");
-  if (me) { chk.className = "note ok"; chk.textContent = "✓ Playing as " + me + "."; }
-  else { chk.className = "note"; chk.textContent = "Choose your block, then your name."; }
-}
 function inRound(){
   return (!$("#jeop").classList.contains("hide") && jg && !jg.ended) || (!$("#mill").classList.contains("hide") && mg && !mg.ended);
 }
@@ -576,17 +554,7 @@ window.addEventListener("beforeunload", e => {
   const unsent = !$("#results").classList.contains("hide") && !last.sent;
   if (SEND && player.chal && (inRound() || unsent)) { e.preventDefault(); e.returnValue = ""; }
 });
-$("#whoCancel").addEventListener("click", () => $("#who").classList.add("hide"));
-$("#whoForm").addEventListener("submit", e => {
-  e.preventDefault();
-  const s = pending === "jeop" ? J : M;
-  const me = lookup(pP.value);
-  if (!me) { whoMode(); pP.focus(); return; }
-  player = {name: me, chal: isRanked(s, me) ? creatorOf(s) : ""};
-  rP.value = me; recUpdate();
-  $("#who").classList.add("hide");
-  pending === "jeop" ? startJ() : startM();
-});
+$("#readyCancel").addEventListener("click", () => $("#ready").classList.add("hide"));
 
 /* ---------- answer checking ---------- */
 const norm = s => String(s||"").toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9]+/g," ").trim()
@@ -645,7 +613,7 @@ let jg;
 function startJ(){
   jg = {score:0, log:[], done:{}, strikes:0};
   drawStrikes($("#jStrikes"), 0);
-  $("#jWho").textContent = player.name + (player.chal ? ` vs. ${player.chal}` : " · practice") + ` · need ${J_WIN} right to win`;
+  $("#jWho").textContent = (player.chal ? `${player.name} vs. ${player.chal}` : "Practice (no points)") + ` · need ${J_WIN} right to win`;
   drawBoard(); $("#jScore").textContent = money(0); last.view = "jeop"; show("jeop");
 }
 function drawBoard(){
@@ -668,6 +636,7 @@ $("#board").addEventListener("click", e => {
   $("#clueV").classList.add("hide"); $("#clueNext").classList.add("hide");
   $("#clue").classList.remove("hide"); document.body.classList.add("clue-open"); $("#clueIn").focus();
   playMusic("jeop");
+  jg.open = t.dataset.id; saveLive();
   const round = jg;
   startTimer($("#jTimer"), () => { if (jg === round && !round.ended && jg.cur && !jg.done[jg.cur.id]) jTimeUp(); });
 });
@@ -682,6 +651,7 @@ function jTimeUp(){
 function jVerdict(ok, head){
   const c = jg.cur, v = $("#clueV");
   if (!ok) { jg.strikes++; drawStrikes($("#jStrikes"), jg.strikes); jg.out = jg.strikes >= STRIKES; }
+  jg.open = null; saveLive();
   v.className = "verdict " + (ok ? "ok" : "bad");
   v.innerHTML = (ok ? "Correct!" : jg.out ? `${head} Strike ${STRIKES}: you're out.` : `${head} Strike ${jg.strikes} of ${STRIKES}.`) + "<small></small>";
   v.querySelector("small").textContent = "Answer: " + c.clue.a;
@@ -721,7 +691,7 @@ let mg;
 function startM(){
   mg = {i:0, log:[], fifty:false, busy:false, strikes:0, right:0};
   drawStrikes($("#mStrikes"), 0);
-  $("#mWho").textContent = player.name + (player.chal ? ` vs. ${player.chal}` : " · practice") + ` · answer ${M_WIN} right to win`;
+  $("#mWho").textContent = (player.chal ? `${player.name} vs. ${player.chal}` : "Practice (no points)") + ` · answer ${M_WIN} right to win`;
   $("#fifty").disabled = false; last.view = "mill"; show("mill"); drawM();
 }
 function drawM(){
@@ -737,7 +707,7 @@ function drawM(){
   if (now && lad.scrollWidth > lad.clientWidth) lad.scrollLeft = now.offsetLeft - lad.clientWidth / 2 + now.offsetWidth / 2;
   $("#mScore").textContent = money(mg.right ? LADDER[mg.right-1] : 0);
   $("#mMsg").textContent = `Question ${mg.i+1} of ${M.qs.length} · ${mg.right} right so far (need ${M_WIN})`;
-  mg.busy = false;
+  mg.busy = false; mg.open = true; saveLive();
   const round = mg, at = mg.i;
   startTimer($("#mTimer"), () => { if (mg === round && !round.ended && !round.busy && mg.i === at) mTimeUp(); });
 }
@@ -747,7 +717,7 @@ function mTimeUp(){
   const q = M.qs[mg.i], btns = [...$("#mA").children], round = mg;
   btns.forEach(x => x.disabled = true); $(`#mA .ans[data-k="${q.r}"]`).classList.add("right");
   mg.log.push({label:`Q${mg.i+1} for ${money(LADDER[mg.i])}`, q:q.q, given:"(time ran out)", right:q.c[q.r], ok:false, k:-1});
-  mStrike("Time's up!");
+  mStrike("Time's up!"); mg.open = false; saveLive();
   setTimeout(() => { if (mg === round && !round.ended) mNext(); }, 2200);
 }
 function mStrike(head){
@@ -770,6 +740,7 @@ $("#mA").addEventListener("click", e => {
     if (mg !== round || round.ended) return;
     b.classList.remove("lock"); $(`#mA .ans[data-k="${q.r}"]`).classList.add("right");
     if (ok) mg.right++; else { b.classList.add("wrong"); mStrike("Wrong answer."); }
+    mg.open = false; saveLive();
     $("#mScore").textContent = money(mg.right ? LADDER[mg.right-1] : 0);
     setTimeout(() => {
       if (mg !== round || round.ended) return;
@@ -781,7 +752,9 @@ $("#fifty").addEventListener("click", () => {
   if (mg.fifty || mg.busy) return;
   mg.fifty = true; $("#fifty").disabled = true;
   const r = +M.qs[mg.i].r, wrong = [0,1,2,3].filter(k => k !== r).sort(() => Math.random() - .5).slice(0,2);
-  wrong.forEach(k => { const b = $(`#mA .ans[data-k="${k}"]`); b.classList.add("gone"); b.disabled = true; });
+  wrong.forEach(k => { const b = $(`#mA .ans[data-k="${k}"]`); b.classList.add("gone"); b.disabled = true;
+  saveLive();
+});
   mg.log.fiftyAt = mg.i + 1;
 });
 function finishM(){
@@ -798,7 +771,7 @@ function results(r){
   last.r = r; last.sent = false; last.warned = false; $("#rWarn").textContent = "";
   if (!player.chal) last.sent = true;
   const missed = r.items.filter(x => !x.ok);
-  $("#rTitle").textContent = `${player.name}'s ${r.game} results`;
+  $("#rTitle").textContent = player.chal ? `${player.name}'s ${r.game} results` : `Your ${r.game} practice results`;
   $("#rScore").textContent = r.big;
   $("#rList").innerHTML = r.items.map(x => `<li class="${x.ok?"":"x"}"><div class="meta"></div><div class="qq"></div><div class="aa"></div></li>`).join("");
   [...$("#rList").children].forEach((li, i) => {
@@ -827,7 +800,8 @@ function results(r){
       <div class="note">Send within 30 minutes. If you don't, this round counts as a loss.</div>`;
     const f = s.querySelector("form");
     const el = f.elements; f.setAttribute("action", SEND); el.namedItem("id").value = round.id; el.namedItem("Answers").value = JSON.stringify(answers); el.namedItem("TimeUp").value = "0";
-    f.addEventListener("submit", () => { last.sent = true; $("#rWarn").textContent = ""; });
+    f.addEventListener("submit", () => { last.sent = true; $("#rWarn").textContent = ""; endLive(); });
+    saveLive();   /* round over: if the tab closes now, the student can come back and send it */
     setTimeout(() => { if (!last.sent && last.r === r) showNag(); }, 400);   /* remind right away */
   } else {
     last.sent = true;
@@ -937,33 +911,93 @@ $("#codeLoad").addEventListener("click", () => {
 });
 
 /* ---------- rounds started on the scoreboard page ---------- */
-let roundPrev = null, readyGame = null;
-async function takeRound(){
-  const m = /^#r=([A-Za-z0-9_-]+)$/.exec(location.hash);
-  if (!m) return;
-  history.replaceState(null, "", location.pathname + location.search);   /* refreshing can't replay the round */
-  const fail = msg => { show("home"); $("#codeMsg").textContent = msg; };
-  let tk;
-  try { tk = JSON.parse(new TextDecoder().decode(b64u.dec(m[1]))); } catch(e) { return fail("That round link didn't work. Type the challenge ID again."); }
-  if (!tk || !/^[0-9a-f]{32}$/.test(tk.id) || !/^[0-9a-f]{16}$/.test(tk.fp) || !["j","m"].includes(tk.g)) return fail("That round link didn't work. Type the challenge ID again.");
-  const used = store.get("sc_used") || [];
-  if (used.includes(tk.id)) return fail("That round was already played. Each round can be played only once.");
-  store.set("sc_used", used.concat(tk.id).slice(-300));
+let roundPrev = null, readyGame = null, resumeState = null;
+/* A points round is saved in this browser as it's played (sc_live), so a closed or refreshed tab can pick up where it left off. */
+const LIVE_MS = 30 * 60000;
+let live = null;
+function saveLive(){
+  if (!live) return;
+  if (live.g === "j" && jg) live.state = {score: jg.score, log: jg.log, done: jg.done, strikes: jg.strikes, open: jg.open || null, ended: !!jg.ended};
+  if (live.g === "m" && mg) live.state = {i: mg.i, log: mg.log, fifty: mg.fifty, fiftyAt: mg.log.fiftyAt || null, strikes: mg.strikes, right: mg.right, open: !!mg.open, ended: !!mg.ended};
+  store.set("sc_live", live);
+}
+function endLive(){ live = null; store.del("sc_live"); }
+const decodeTok = raw => { try { const t = JSON.parse(new TextDecoder().decode(b64u.dec(raw))); return t && /^[0-9a-f]{32}$/.test(t.id) && /^[0-9a-f]{16}$/.test(t.fp) && ["j","m"].includes(t.g) ? t : null; } catch(e) { return null; } };
+async function loadTok(tk){
   const o = await dec(tk.code);
-  if (!o || o.g !== tk.g || !full(o.g, o.s) || await fingerprint(o.g, o.s) !== tk.fp) return fail("That challenge didn't load. Ask your classmate to register it again and send you the new ID.");
+  if (!o || o.g !== tk.g || !full(o.g, o.s) || await fingerprint(o.g, o.s) !== tk.fp) return null;
   o.s.fp = tk.fp; o.s.round = {id: tk.id, mode: tk.m === "ranked" ? "ranked" : "practice"}; delete o.s.own;
   if (o.g === "j") { roundPrev = J; J = o.s; } else { roundPrev = M; M = o.s; }
   player = {name: lookup(tk.p) || tk.p, chal: o.s.round.mode === "ranked" ? (lookup(tk.c) || tk.c) : ""};
   readyGame = o.g === "j" ? "jeop" : "mill";
+  return o;
+}
+async function takeRound(){
+  const fail = msg => { show("home"); $("#codeMsg").textContent = msg; };
+  const m = /^#r=([A-Za-z0-9_-]+)$/.exec(location.hash);
+  if (!m) {   /* no new round: is there an unfinished points round to continue? */
+    const lv = store.get("sc_live");
+    if (!lv || !lv.tok) return;
+    if (Date.now() - lv.at > LIVE_MS) { endLive(); return fail("Your last points round wasn't finished within 30 minutes, so it counted as a loss."); }
+    const tk = decodeTok(lv.tok), o = tk && await loadTok(tk);
+    if (!o) { endLive(); return; }
+    live = lv; resumeState = lv.state || {};
+    $("#readySet").textContent = `${o.g === "j" ? "Jeopardy" : "Millionaire"}: ${o.s.title} · playing as ${player.name}`;
+    $("#readyMode").textContent = resumeState.ended ? `Your points round against ${player.chal} is over, but your results haven't been sent yet.`
+      : `You have an unfinished points round against ${player.chal}. Continue where you left off. (If a question was open when you left, it counts as a strike.)`;
+    $("#readyGo").textContent = resumeState.ended ? "Send my results" : "Continue"; $("#readyCancel").classList.add("hide");
+    show("home"); $("#ready").classList.remove("hide"); $("#readyGo").focus();
+    return;
+  }
+  history.replaceState(null, "", location.pathname + location.search);   /* refreshing can't replay the round */
+  const tk = decodeTok(m[1]);
+  if (!tk) return fail("That round link didn't work. Type the challenge ID again.");
+  const used = store.get("sc_used") || [];
+  if (used.includes(tk.id)) return fail("That round was already played. Each round can be played only once.");
+  store.set("sc_used", used.concat(tk.id).slice(-300));
+  const o = await loadTok(tk);
+  if (!o) return fail("That challenge didn't load. Ask your classmate to register it again and send you the new ID.");
+  resumeState = null;
+  if (player.chal) { live = {tok: m[1], g: o.g, at: Date.now(), state: null}; store.set("sc_live", live); } else live = null;
   const rule = (o.g === "j" ? `Get ${J_WIN} of 20 right to win.` : `Get ${M_WIN} of 16 right to win.`) + " 3 strikes and you're out.";
   $("#readySet").textContent = `${o.g === "j" ? "Jeopardy" : "Millionaire"}: ${o.s.title} · playing as ${player.name}`;
   $("#readyMode").textContent = player.chal ? `Points round against ${player.chal}. ${rule} Win: you +1, they −1. Lose: they +1, you −1.` : `Practice round: no points change. ${rule}`;
-  show("home"); $("#ready").classList.remove("hide"); $("#readyForm .btn").focus();
+  $("#readyGo").textContent = "Start"; $("#readyCancel").classList.toggle("hide", !!player.chal);
+  show("home"); $("#ready").classList.remove("hide"); $("#readyGo").focus();
+}
+/* Puts a saved round back the way it was. A question that was open when the student left counts as a strike. */
+function applyResume(st){
+  if (readyGame === "jeop") {
+    Object.assign(jg, {score: st.score || 0, log: st.log || [], done: st.done || {}, strikes: st.strikes || 0});
+    if (st.open && !jg.done[st.open]) {
+      const [ci, r] = st.open.split("-").map(Number), c = J.cats[ci], clue = c.clues[r];
+      jg.done[st.open] = "⏱ time";
+      jg.log.push({label:`${c.name} ${money((r+1)*200)}`, q:clue.q, given:"(left the game)", right:clue.a, ok:false, p:st.open, raw:""});
+      jg.strikes++;
+    }
+    jg.out = jg.strikes >= STRIKES;
+    drawStrikes($("#jStrikes"), jg.strikes); drawBoard(); $("#jScore").textContent = money(jg.score); saveLive();
+    if (st.ended || jg.out || jg.log.length === 20) finishJ();
+  } else {
+    Object.assign(mg, {i: st.i || 0, log: st.log || [], fifty: !!st.fifty, strikes: st.strikes || 0, right: st.right || 0});
+    if (st.fiftyAt) mg.log.fiftyAt = st.fiftyAt;
+    $("#fifty").disabled = mg.fifty; drawStrikes($("#mStrikes"), mg.strikes);
+    if (st.ended) return finishM();
+    if (st.open && mg.log.length === mg.i) {   /* the question on screen was never answered */
+      const q = M.qs[mg.i];
+      mg.log.push({label:`Q${mg.i+1} for ${money(LADDER[mg.i])}`, q:q.q, given:"(left the game)", right:q.c[q.r], ok:false, k:-1});
+      mg.strikes++; drawStrikes($("#mStrikes"), mg.strikes);
+    }
+    mg.i = mg.log.length;   /* every question is answered once: carry on with the next one */
+    if (mg.strikes >= STRIKES || mg.i >= M.qs.length) return finishM();
+    drawM();
+  }
 }
 $("#readyForm").addEventListener("submit", e => {
   e.preventDefault();
   $("#ready").classList.add("hide");
   readyGame === "jeop" ? startJ() : startM();
+  if (resumeState) { const st = resumeState; resumeState = null; applyResume(st); }
 });
 
 /* ---------- editor ---------- */
@@ -1068,7 +1102,7 @@ function showCode(s){
 }
 let regSeq = 0;
 $("#eCopy").addEventListener("click", () => { if ($("#eCode").dataset.id) copy($("#eCode").dataset.id, "#eMsg"); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") $("#who").classList.add("hide"); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#readyCancel").classList.contains("hide")) $("#ready").classList.add("hide"); });
 
 $("#winRule").textContent = `What counts as a win: Jeopardy, at least ${J_WIN} of 20 clues right (clues you skip count as missed). Millionaire, at least ${M_WIN} of 16 questions right. In both games you have ${TIME} seconds per question, and a wrong answer or running out of time is a strike: 3 strikes ends the game as a loss.`;
 if (SCOREBOARD) { $("#boardLink").href = SCOREBOARD + "#gid=3"; $("#boardLink").classList.remove("hide"); }
@@ -1096,7 +1130,7 @@ async function restore(){
 }
 restore().catch(() => {}).then(takeRound);
 window.addEventListener("hashchange", () => { if (!inRound()) takeRound(); });
-pP = picker($("#pPick"), () => whoMode());
+
 rP = picker($("#recPick"), () => recUpdate());
 setNames();
 }
