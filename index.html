@@ -160,6 +160,8 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
 .timer.low{color:#ffb3b5}.timer.low .bar i{background:var(--bad)}
 .timer.hide{display:none}
 input.toolong,input.factbad,select.factbad{border-color:var(--bad)!important;box-shadow:0 0 0 2px var(--bad)}
+.gradewarn{color:#fff;background:#b00020;border:2px solid #ff6b6b;border-radius:10px;padding:12px 16px;margin:12px 0;font-size:17px;line-height:1.4}
+.gradewarn b{color:#ffe14d}
 .facterr{color:#fff;background:#b00020;border-radius:8px;padding:8px 12px;margin:8px 0 0;font-size:15px;font-weight:700;line-height:1.35}
 .strikes{display:flex;gap:6px;align-items:center;font-family:"Barlow Condensed";font-weight:700;font-size:18px;color:var(--mute)}
 .strikes i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.35);color:transparent}
@@ -296,6 +298,7 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
       <ol><li>Click <b>Make a challenge</b> at the top.</li><li>Pick <b>one</b> game: <b>Jeopardy</b> or <b>Millionaire</b>. You can only make one.</li><li>Type a title. You don't need to type your name: your school account takes care of that when you register.</li></ol></div>
     <div class="hcard"><h3><b>2</b>Write your questions</h3>
       <p>Use your Rise and Fall of the Persian Empire notes.</p>
+      <p class="gradewarn"><b>Important:</b> <strong>this is a classwork grade. Points will be deducted if the information you use is not from the Rise and Fall of the Persian Empire PDF slides provided.</strong></p>
       <h4>Jeopardy</h4><ul><li>Make 5 categories with 4 clues each.</li><li>Start easy at $200 and get harder up to $800.</li><li>Type the correct answer for every clue.</li></ul>
       <h4>Millionaire</h4><ul><li>Write 16 questions, from easy to hard.</li><li>Give each one 4 answer choices.</li><li>Pick which choice is correct.</li></ul>
       <p>Fill in every box. Keep answers short: 30 characters or fewer. Your work saves as you type.</p>
@@ -350,6 +353,7 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
     <h3 style="font-size:24px">Share your challenge</h3>
     <div class="note" style="font-size:16px"><b>1.</b> Click Register this challenge. <b>2.</b> Wait for "Challenge registered." <b>3.</b> Copy your challenge ID and send it to classmates.</div>
     <div class="idbox" id="eCode" aria-live="polite"></div>
+    <div class="gradewarn" role="note"><b>Important:</b> This challenge is a <b>classwork grade</b>. Points will be deducted if you use information that is not from the Rise and Fall of the Persian Empire PDF slides your teacher provided. No dates in answers.</div>
     <div class="acts">
       <form id="eReg" class="hide" method="post" target="_blank"><input type="hidden" name="action" value="register"><input type="hidden" name="Challenge"><input type="hidden" name="Title"><input type="hidden" name="Json"><input type="hidden" name="Code"><button class="btn">Register this challenge</button></form>
       <button class="btn" id="eCopy">Copy challenge ID</button><span class="note" id="eMsg"></span>
