@@ -1010,16 +1010,22 @@ function results(r){
   $("#rRec").classList.toggle("hide", !rr); if (rr) $("#rRec").href = rr;
   show("results");
 }
+/* The leaderboard opens in a popup from the teacher's scoreboard page (a PDF of the current scores),
+   so students never open the spreadsheet itself. */
 function recUrl(name){
-  const cols = {"1": "A2:E120", "4": "G2:K120", "6": "M2:Q120"}[blockOf(lookup(name))];
-  return SCOREBOARD && cols ? `${SCOREBOARD}#gid=3&range=${cols}` : "";
+  const b = blockOf(lookup(name));
+  return SEND && b ? `${SEND}?action=board&block=${b}` : "";
 }
 function recUpdate(){
   const me = lookup(rP.value), a = $("#recGo"), m = $("#recMsg");
   a.classList.toggle("hide", !me);
-  if (me) { a.href = recUrl(me); m.className = "note ok"; m.textContent = `✓ ${me}: your block's leaderboard opens in a new tab. You're listed by first name once you have points. Points update after results are sent to your teacher.`; }
+  if (me) { a.href = recUrl(me); m.className = "note ok"; m.textContent = `✓ ${me}: your block's leaderboard opens in a popup as a PDF of the current scores. You're listed by first name once you have points. Points update after results are sent to your teacher.`; }
   else { m.className = "note"; m.textContent = "See your block's leaderboard: points, wins and losses as a player and as a game master. Points update after results are sent to your teacher."; }
 }
+$("#recGo").addEventListener("click", e => {   /* a popup window; if popups are blocked, the link opens a new tab instead */
+  const w = window.open($("#recGo").href, "leaderboard", "popup=yes,width=900,height=900");
+  if (w) { e.preventDefault(); w.focus(); }
+});
 async function copy(t, msgSel){
   try { await navigator.clipboard.writeText(t); $(msgSel).textContent = "Copied."; }
   catch(e){ $(msgSel).textContent = "Couldn't copy automatically. Select the text and copy it."; }
@@ -1397,7 +1403,10 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") $("#leaveAsk
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !resumeOffer && !$("#readyCancel").classList.contains("hide")) $("#ready").classList.add("hide"); });
 
 $("#winRule").textContent = `What counts as a win: Jeopardy, at least ${J_WIN} of 20 clues right (clues you skip count as missed). Millionaire, at least ${M_WIN} of 16 questions right. In both games you have ${TIME} seconds per question, and a wrong answer or running out of time is a strike: 3 strikes ends the game as a loss.`;
-if (SCOREBOARD) { $("#boardLink").href = SCOREBOARD + "#gid=3"; $("#boardLink").classList.remove("hide"); }
+if (SEND) {   /* all three blocks, in the same popup */
+  $("#boardLink").href = `${SEND}?action=board&block=all`; $("#boardLink").classList.remove("hide");
+  $("#boardLink").addEventListener("click", e => { const w = window.open($("#boardLink").href, "leaderboard", "popup=yes,width=900,height=900"); if (w) { e.preventDefault(); w.focus(); } });
+}
 $("#musicToggle").addEventListener("click", () => setMusic(!musicOn));
 $("#musicOff").addEventListener("click", () => setMusic(false));
 setMusic(store.get("sc_music") !== false);
