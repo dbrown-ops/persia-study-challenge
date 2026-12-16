@@ -180,7 +180,7 @@ input.toolong{border-color:var(--bad)!important;box-shadow:0 0 0 2px var(--bad)}
   <div class="q" id="clueQ"></div>
   <div class="timer" id="jTimer" role="timer" aria-label="Seconds left"><span class="bar"><i></i></span><b>40</b></div>
   <form id="clueForm">
-    <input id="clueIn" autocomplete="off" placeholder="Type your answer (no &quot;What is&quot; needed)" aria-label="Your answer">
+    <input id="clueIn" autocomplete="off" maxlength="60" placeholder="Type your answer (no &quot;What is&quot; needed)" aria-label="Your answer">
     <button class="btn">Submit</button>
   </form>
   <div class="verdict hide" id="clueV"></div>
@@ -454,13 +454,16 @@ const blankM = () => ({title:"", author:"", qs:Array.from({length:16}, () => ({q
 const ANS_MAX = 30;
 const isLong = v => String(v || "").trim().length > ANS_MAX;
 const altsLong = k => String(k || "").split("|").some(isLong);
+const dupChoices = (g, x) => g === "m" ? x.qs.filter(q => new Set(q.c.map(c => norm(c))).size < q.c.filter(c => norm(c)).length).length : 0;
 const tooLong = (g, x) => g === "j"
   ? x.cats.reduce((n, c) => n + c.clues.filter(q => isLong(q.a) || altsLong(q.k)).length, 0)
   : x.qs.reduce((n, q) => n + q.c.filter(isLong).length, 0);
 const full = (g, x) => (g === "j"
   ? x.cats.every(c => c.name && c.clues.every(q => q.q && q.a))
-  : x.qs.every(q => q.q && q.c.every(Boolean))) && !tooLong(g, x);
-const notReady = (g, x) => blanks(g, x) ? `${blanks(g, x)} still empty` : `${tooLong(g, x)} answer${tooLong(g, x) === 1 ? " is" : "s are"} too long (keep each answer to ${ANS_MAX} characters or fewer)`;
+  : x.qs.every(q => q.q && q.c.every(Boolean))) && !tooLong(g, x) && !dupChoices(g, x);
+const notReady = (g, x) => blanks(g, x) ? `${blanks(g, x)} still empty`
+  : tooLong(g, x) ? `${tooLong(g, x)} answer${tooLong(g, x) === 1 ? " is" : "s are"} too long (keep each answer to ${ANS_MAX} characters or fewer)`
+  : `${dupChoices(g, x)} question${dupChoices(g, x) === 1 ? " has" : "s have"} the same choice twice (make all 4 choices different)`;
 const blanks = (g, x) => g === "j"
   ? x.cats.reduce((n, c) => n + !c.name + c.clues.reduce((m, q) => m + !q.q + !q.a, 0), 0)
   : x.qs.reduce((n, q) => n + !q.q + q.c.filter(v => !v).length, 0);
@@ -522,7 +525,7 @@ function ask(game){
   const rule = (game === "jeop" ? `Get ${J_WIN} of 20 right to win.` : `Get ${M_WIN} of 16 right to win.`) + " 3 strikes and you're out.";
   $("#readySet").textContent = `${game==="jeop"?"Jeopardy":"Millionaire"}: ${s.title}` + (s.own ? " (your own challenge)" : "");
   $("#readyMode").textContent = `Practice round: no points change, and nothing is sent to the scoreboard. ${rule} To play a classmate for points, type their challenge ID on the Home page.`;
-  $("#readyGo").textContent = "Start practice"; $("#readyCancel").classList.remove("hide");
+  $("#readyGo").textContent = "Start practice"; $("#readyCancel").textContent = "Cancel"; $("#readyCancel").classList.remove("hide"); resumeOffer = false;
   $("#ready").classList.remove("hide"); $("#readyGo").focus();
 }
 const creatorOf = x => lookup(x.author) || "a classmate";   /* old codes carry a name; new ones don't */
@@ -554,23 +557,30 @@ window.addEventListener("beforeunload", e => {
   const unsent = !$("#results").classList.contains("hide") && !last.sent;
   if (SEND && player.chal && (inRound() || unsent)) { e.preventDefault(); e.returnValue = ""; }
 });
-$("#readyCancel").addEventListener("click", () => $("#ready").classList.add("hide"));
+$("#readyCancel").addEventListener("click", () => {
+  $("#ready").classList.add("hide");
+  /* someone else's leftover round on a shared computer: clear it from this browser (the scoreboard still ends it as a loss for them) */
+  if (resumeOffer) { resumeOffer = false; resumeState = null; endLive(); player = {name: "", chal: ""}; if (readyGame === "jeop") J = roundPrev; else M = roundPrev; roundPrev = null; setNames(); }
+});
 
 /* ---------- answer checking ---------- */
 const norm = s => String(s||"").toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9]+/g," ").trim()
   .replace(/^(what|who|where|when) (is|are|was|were) /,"").replace(/^(whats|whos|wheres|whens) /,"").replace(/^(the|a|an) /,"");
+/* Extra words that are fine next to an answer ("King Darius", "Cyrus the Great"). Anything else extra makes it wrong,
+   so a list of guesses like "cyrus darius xerxes" doesn't count. */
+const FILLER = new Set("the a an of and is was are were it its i ii iii iv king queen great emperor ruler mr mrs ms dr st saint".split(" "));
 function correct(typed, clue){
-  const n = " " + norm(typed) + " ";
-  if (n.trim() === "") return false;
-  let alts = String(clue.k||"").split("|").map(norm).filter(Boolean);
-  if (!alts.length) alts = [norm(clue.a)];
-  if (alts.some(a => n.includes(" " + a + " "))) return true;
-  const words = n.trim().split(" ");
+  const t = norm(typed); if (!t) return false;
+  const words = t.split(" ");
+  const alts = [clue.a].concat(String(clue.k||"").split("|")).map(norm).filter(Boolean);   /* the answer always counts, plus any others */
+  const fine = new Set([...FILLER, ...alts.join(" ").split(" ")]);
   return alts.some(a => {
-    const len = a.replace(/ /g,"").length, tol = len >= 9 ? 2 : len >= 7 ? 1 : 0;
-    if (!tol) return false;
-    const w = a.split(" ").length;
-    for (let i = 0; i + w <= words.length; i++) if (lev(words.slice(i, i + w).join(" "), a) <= tol) return true;
+    const aw = a.split(" ").length, len = a.replace(/ /g,"").length, tol = len >= 9 ? 2 : len >= 7 ? 1 : 0;
+    for (let i = 0; i + aw <= words.length; i++) {
+      const win = words.slice(i, i + aw).join(" ");
+      if (win !== a && !(tol && lev(win, a) <= tol)) continue;
+      if (words.slice(0, i).concat(words.slice(i + aw)).every(w => fine.has(w))) return true;
+    }
     return false;
   });
 }
@@ -733,7 +743,7 @@ $("#mA").addEventListener("click", e => {
   const b = e.target.closest(".ans"); if (!b || mg.busy || mg.ended) return;
   stopTimer(); stopMusic();
   mg.busy = true;
-  const q = M.qs[mg.i], k = +b.dataset.k, ok = k === +q.r, btns = [...$("#mA").children], round = mg;
+  const q = M.qs[mg.i], k = +b.dataset.k, ok = k === +q.r || norm(q.c[k]) === norm(q.c[q.r]), btns = [...$("#mA").children], round = mg;
   btns.forEach(x => x.disabled = true); b.classList.add("lock");
   mg.log.push({label:`Q${mg.i+1} for ${money(LADDER[mg.i])}`, q:q.q, given:q.c[k], right:q.c[q.r], ok, k});
   setTimeout(() => {
@@ -912,7 +922,7 @@ $("#codeLoad").addEventListener("click", () => {
 });
 
 /* ---------- rounds started on the scoreboard page ---------- */
-let roundPrev = null, readyGame = null, resumeState = null;
+let roundPrev = null, readyGame = null, resumeState = null, resumeOffer = false;
 /* A points round is saved in this browser as it's played (sc_live), so a closed or refreshed tab can pick up where it left off. */
 const LIVE_MS = 30 * 60000;
 let live = null;
@@ -946,7 +956,8 @@ async function takeRound(){
     $("#readySet").textContent = `${o.g === "j" ? "Jeopardy" : "Millionaire"}: ${o.s.title} · playing as ${player.name}`;
     $("#readyMode").textContent = resumeState.ended ? `Your points round against ${player.chal} is over, but your results haven't been sent yet.`
       : `You left your points round against ${player.chal} before finishing, so it counts as a loss. Press the button to record it.`;
-    $("#readyGo").textContent = resumeState.ended ? "Send my results" : "See my results"; $("#readyCancel").classList.add("hide");
+    $("#readyGo").textContent = resumeState.ended ? "Send my results" : "See my results";
+    $("#readyCancel").textContent = `I'm not ${player.name.replace(/ \(Block \d\)$/, "")}`; $("#readyCancel").classList.remove("hide"); resumeOffer = true;
     show("home"); $("#ready").classList.remove("hide"); $("#readyGo").focus();
     return;
   }
@@ -963,7 +974,7 @@ async function takeRound(){
   const rule = (o.g === "j" ? `Get ${J_WIN} of 20 right to win.` : `Get ${M_WIN} of 16 right to win.`) + " 3 strikes and you're out.";
   $("#readySet").textContent = `${o.g === "j" ? "Jeopardy" : "Millionaire"}: ${o.s.title} · playing as ${player.name}`;
   $("#readyMode").textContent = player.chal ? `Points round against ${player.chal}. ${rule} Win: you +1, they −1. Lose: they +1, you −1.` : `Practice round: no points change. ${rule}`;
-  $("#readyGo").textContent = "Start"; $("#readyCancel").classList.toggle("hide", !!player.chal);
+  $("#readyGo").textContent = "Start"; $("#readyCancel").textContent = "Cancel"; $("#readyCancel").classList.toggle("hide", !!player.chal); resumeOffer = false;
   show("home"); $("#ready").classList.remove("hide"); $("#readyGo").focus();
 }
 /* Brings back a saved round. If it wasn't finished, the student left it: it ends right away as a loss. */
@@ -997,7 +1008,7 @@ function applyResume(st){
   }
 }
 $("#readyForm").addEventListener("submit", e => {
-  e.preventDefault();
+  e.preventDefault(); resumeOffer = false;
   $("#ready").classList.add("hide");
   readyGame === "jeop" ? startJ() : startM();
   if (resumeState) { const st = resumeState; resumeState = null; applyResume(st); }
@@ -1105,7 +1116,7 @@ function showCode(s){
 }
 let regSeq = 0;
 $("#eCopy").addEventListener("click", () => { if ($("#eCode").dataset.id) copy($("#eCode").dataset.id, "#eMsg"); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#readyCancel").classList.contains("hide")) $("#ready").classList.add("hide"); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !resumeOffer && !$("#readyCancel").classList.contains("hide")) $("#ready").classList.add("hide"); });
 
 $("#winRule").textContent = `What counts as a win: Jeopardy, at least ${J_WIN} of 20 clues right (clues you skip count as missed). Millionaire, at least ${M_WIN} of 16 questions right. In both games you have ${TIME} seconds per question, and a wrong answer or running out of time is a strike: 3 strikes ends the game as a loss.`;
 if (SCOREBOARD) { $("#boardLink").href = SCOREBOARD + "#gid=3"; $("#boardLink").classList.remove("hide"); }
