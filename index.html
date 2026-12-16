@@ -546,10 +546,13 @@ function hasDate(q, a){
   }
   return false;
 }
+const MONO = /mon[oa]th|poly ?th|\b(one|1|single|only one|a single|many|multiple|several|more than one) (true |supreme |main )?(god|gods|deity|deities)\b/;
 const DATE_MSG = "has a date in it. There are no dates on the test, so take the date out";
 const YESNO = /^(yes|no|true|false|yeah|nope|partially|sometimes|all of the above|none of the above)$/i;
 function check(kb, q, a){
   if (hasDate(q, a)) return {ok: false, date: true, why: DATE_MSG};
+  // Monotheism (one god) and polytheism (many gods) answers are allowed, misspellings included.
+  if (MONO.test(" " + String(a || "").toLowerCase() + " ")) return {ok: true, why: "monotheism"};
   const typoStop = w => w.length >= 6 && ["persian", "persians", "empire", "empires"].some(x => lev(w, x) <= 2);
   const aw = [...new Set(words(a))].filter(w => !typoStop(w)), ar = raw(a).filter(w => !typoStop(w));
   if (!aw.length && words(a).length) return {ok: true, why: "nothing to check"};
