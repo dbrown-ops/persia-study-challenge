@@ -130,7 +130,7 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
       <div><b>5</b><span class="lose">Locked</span> at 3 points: you can't play classmates' challenges, but they can still play yours. If someone beats your challenge, they take a point and you're back in.</div>
     </div>
     <p class="note" id="winRule"></p>
-    <p class="note">Only your first try at each classmate's challenge counts. If you're locked, or you play your own challenge, it's practice and no points change. Your teacher's scoreboard checks your answers itself. Once a points round starts, send your results within 30 minutes: if you leave, refresh, or don't send them, the round counts as a loss.</p>
+    <p class="note">Only your first try at each classmate's challenge counts. If you're locked, or you play your own challenge, it's practice and no points change. Your teacher's scoreboard checks your answers itself. Once a points round starts, send your results within 30 minutes or the round counts as a loss. If the game is slow or you refresh by accident, press <b>Back to my game</b> to pick up where you left off (the timer keeps running).</p>
     <a class="btn hide" id="boardLink" target="_blank" rel="noopener">See the leaderboard</a>
   </div>
 </section>
@@ -313,7 +313,7 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
       <h4>To win</h4><ul><li><b>Jeopardy:</b> get at least 14 of the 20 clues right.</li><li><b>Millionaire:</b> get at least 10 of the 16 questions right.</li><li><b>Beat the clock:</b> you have 40 seconds for every question.</li><li><b>3 strikes and you're out:</b> a wrong answer or running out of time is a strike. Your third strike ends the game, and it counts as a loss.</li><li><b>Don't leave:</b> if you leave a points round before it's finished (close the tab, refresh, or go to another page), you automatically lose.</li><li><b>Always press Send results:</b> if you don't send your results, the round counts as a loss, even if you won.</li><li><b>Jeopardy answers:</b> just type the answer. You don't need "What is…" and capital letters don't matter.</li></ul></div>
     <div class="hcard"><h3><b>5</b>Send your results</h3>
       <ol><li>When the game ends, click <b>Send results</b>.</li><li>Wait for the page that says <b>"Results saved."</b></li></ol>
-      <div class="warn">Send within 30 minutes. If you leave, refresh, or don't send, the round counts as a loss.</div></div>
+      <div class="warn">Send within 30 minutes, or the round counts as a loss. Slow game or refreshed by accident? Press <b>Back to my game</b> to pick up where you left off. The timer keeps running, and choosing to leave or end the round counts as a loss.</div></div>
     <div class="hcard"><h3><b>6</b>Check your points</h3>
       <ol><li>On the <b>Home</b> page, find <b>Check the leaderboard</b>.</li><li>Pick your block and your name.</li><li>Click <b>Open my leaderboard</b>.</li></ol></div>
     <div class="hcard wide"><h3>How points work</h3>
@@ -377,8 +377,16 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
     <h3 id="readyH">Ready?</h3>
     <div class="note" id="readySet"></div>
     <div class="outcome p" id="readyMode" style="font-size:21px"></div>
-    <div class="note">You have 40 seconds for every question, and 3 strikes ends the game. If you leave before you finish, it's an automatic loss. Don't refresh or close this page until you've sent your results.</div>
+    <div class="note">You have 40 seconds for every question, and 3 strikes ends the game. If the page is slow or you refresh by accident, you can press Back to my game to pick up where you left off (the timer keeps running). Choosing to leave or end the round counts as a loss.</div>
     <div class="acts"><button class="btn" id="readyGo">Start</button><button type="button" class="ghost" id="readyCancel">Cancel</button></div>
+  </form>
+</div>
+<div class="modal hide" id="leaveAsk" role="dialog" aria-modal="true" aria-labelledby="leaveAskH">
+  <form id="leaveAskForm">
+    <h3 id="leaveAskH" style="font-size:30px">Leave your points round?</h3>
+    <div class="outcome l" style="font-size:19px" id="leaveAskMsg">If you leave now, the round ends and counts as a loss.</div>
+    <div class="note" style="font-size:16px">The timer is still running.</div>
+    <div class="acts"><button class="btn" id="leaveBack" style="font-size:22px;padding:14px 28px">Back to my game</button><button type="button" class="btn ghost" id="leaveGo">Leave (counts as a loss)</button></div>
   </form>
 </div>
 <div class="modal hide" id="sendNag" role="dialog" aria-modal="true" aria-labelledby="sendNagH">
@@ -697,11 +705,9 @@ function inRound(){
   return (!$("#jeop").classList.contains("hide") && jg && !jg.ended) || (!$("#mill").classList.contains("hide") && mg && !mg.ended);
 }
 function guard(go){
-  if (inRound() && player.chal) {   /* leaving a points round before finishing is an automatic loss */
-    $("#clue").classList.add("hide"); document.body.classList.remove("clue-open");
-    if (!$("#jeop").classList.contains("hide")) { jg.left = true; finishJ(); } else { mg.left = true; finishM(); }
-    $("#rWarn").textContent = "";
-    last.warned = true;
+  if (inRound() && player.chal) {   /* leaving a points round before finishing is a loss, so ask first */
+    $("#leaveAskMsg").textContent = `If you leave now, the round ends and counts as a loss (you −1, ${player.chal.replace(/ \(Block \d\)$/, "")} +1).`;
+    $("#leaveAsk").classList.remove("hide"); $("#leaveBack").focus();
     return;
   }
   if (!$("#results").classList.contains("hide")) return leaveResults(go);
@@ -718,6 +724,18 @@ document.querySelectorAll("[data-go2]").forEach(b => b.addEventListener("click",
 window.addEventListener("beforeunload", e => {
   const unsent = !$("#results").classList.contains("hide") && !last.sent;
   if (SEND && player.chal && (inRound() || unsent)) { e.preventDefault(); e.returnValue = ""; }
+});
+$("#leaveAskForm").addEventListener("submit", e => {   /* Back to my game */
+  e.preventDefault(); $("#leaveAsk").classList.add("hide");
+  if (!$("#clue").classList.contains("hide")) $("#clueIn").focus();
+});
+$("#leaveGo").addEventListener("click", () => {
+  $("#leaveAsk").classList.add("hide");
+  if (!inRound()) return;
+  $("#clue").classList.add("hide"); document.body.classList.remove("clue-open");
+  if (!$("#jeop").classList.contains("hide")) { jg.left = true; finishJ(); } else { mg.left = true; finishM(); }
+  $("#rWarn").textContent = "";
+  last.warned = true;
 });
 $("#readyCancel").addEventListener("click", () => {
   $("#ready").classList.add("hide");
@@ -758,9 +776,9 @@ function lev(x, y){
 /* ---------- 40-second timer ---------- */
 const TIME = 40;
 let tick = null;
-function startTimer(el, onOut){
+function startTimer(el, onOut, endAt){
   stopTimer();
-  const end = Date.now() + TIME * 1000;
+  const end = endAt || Date.now() + TIME * 1000;
   el.classList.remove("hide");
   const draw = () => {
     const ms = Math.max(0, end - Date.now()), left = Math.ceil(ms / 1000);
@@ -800,18 +818,21 @@ function drawBoard(){
 }
 $("#board").addEventListener("click", e => {
   const t = e.target.closest(".tile[data-id]"); if (!t) return;
-  const [ci, r] = t.dataset.id.split("-").map(Number), c = J.cats[ci], clue = c.clues[r];
-  jg.cur = {id:t.dataset.id, ci, r, clue, value:(r+1)*200, cat:c.name};
+  openClue(t.dataset.id);
+});
+function openClue(id, endAt){
+  const [ci, r] = id.split("-").map(Number), c = J.cats[ci], clue = c.clues[r];
+  jg.cur = {id, ci, r, clue, value:(r+1)*200, cat:c.name};
   $("#clueTag").textContent = `${c.name} for ${money((r+1)*200)}`;
   $("#clueQ").textContent = clue.q;
   $("#clueIn").value = ""; $("#clueForm").classList.remove("hide");
   $("#clueV").classList.add("hide"); $("#clueNext").classList.add("hide");
   $("#clue").classList.remove("hide"); document.body.classList.add("clue-open"); $("#clueIn").focus();
   playMusic("jeop");
-  jg.open = t.dataset.id; saveLive();
+  jg.open = id; jg.openEnd = endAt || Date.now() + TIME * 1000; saveLive();
   const round = jg;
-  startTimer($("#jTimer"), () => { if (jg === round && !round.ended && jg.cur && !jg.done[jg.cur.id]) jTimeUp(); });
-});
+  startTimer($("#jTimer"), () => { if (jg === round && !round.ended && jg.cur && !jg.done[jg.cur.id]) jTimeUp(); }, jg.openEnd);
+}
 function jTimeUp(){
   stopMusic();
   const c = jg.cur;
@@ -866,7 +887,7 @@ function startM(){
   $("#mWho").textContent = (player.chal ? `${player.name} vs. ${player.chal}` : "Practice (no points)") + ` · answer ${M_WIN} right to win`;
   $("#fifty").disabled = false; last.view = "mill"; show("mill"); drawM();
 }
-function drawM(){
+function drawM(endAt){
   playMusic("mill");
   const q = M.qs[mg.i];
   $("#mQ").textContent = q.q;
@@ -879,9 +900,10 @@ function drawM(){
   if (now && lad.scrollWidth > lad.clientWidth) lad.scrollLeft = now.offsetLeft - lad.clientWidth / 2 + now.offsetWidth / 2;
   $("#mScore").textContent = money(mg.right ? LADDER[mg.right-1] : 0);
   $("#mMsg").textContent = `Question ${mg.i+1} of ${M.qs.length} · ${mg.right} right so far (need ${M_WIN})`;
-  mg.busy = false; mg.open = true; saveLive();
+  if (mg.goneAt === mg.i) (mg.gone || []).forEach(k => { const b = $(`#mA .ans[data-k="${k}"]`); if (b) { b.classList.add("gone"); b.disabled = true; } });
+  mg.busy = false; mg.open = true; mg.openEnd = endAt || Date.now() + TIME * 1000; saveLive();
   const round = mg, at = mg.i;
-  startTimer($("#mTimer"), () => { if (mg === round && !round.ended && !round.busy && mg.i === at) mTimeUp(); });
+  startTimer($("#mTimer"), () => { if (mg === round && !round.ended && !round.busy && mg.i === at) mTimeUp(); }, mg.openEnd);
 }
 function mTimeUp(){
   stopMusic();
@@ -924,10 +946,9 @@ $("#fifty").addEventListener("click", () => {
   if (mg.fifty || mg.busy) return;
   mg.fifty = true; $("#fifty").disabled = true;
   const r = +M.qs[mg.i].r, wrong = [0,1,2,3].filter(k => k !== r).sort(() => Math.random() - .5).slice(0,2);
-  wrong.forEach(k => { const b = $(`#mA .ans[data-k="${k}"]`); b.classList.add("gone"); b.disabled = true;
+  wrong.forEach(k => { const b = $(`#mA .ans[data-k="${k}"]`); b.classList.add("gone"); b.disabled = true; });
+  mg.log.fiftyAt = mg.i + 1; mg.gone = wrong; mg.goneAt = mg.i;
   saveLive();
-});
-  mg.log.fiftyAt = mg.i + 1;
 });
 function finishM(){
   stopTimer();
@@ -1090,8 +1111,8 @@ const LIVE_MS = 30 * 60000;
 let live = null;
 function saveLive(){
   if (!live) return;
-  if (live.g === "j" && jg) live.state = {score: jg.score, log: jg.log, done: jg.done, strikes: jg.strikes, open: jg.open || null, ended: !!jg.ended, left: !!jg.left};
-  if (live.g === "m" && mg) live.state = {i: mg.i, log: mg.log, fifty: mg.fifty, fiftyAt: mg.log.fiftyAt || null, strikes: mg.strikes, right: mg.right, open: !!mg.open, ended: !!mg.ended, left: !!mg.left};
+  if (live.g === "j" && jg) live.state = {score: jg.score, log: jg.log, done: jg.done, strikes: jg.strikes, open: jg.open || null, openEnd: jg.openEnd || 0, ended: !!jg.ended, left: !!jg.left};
+  if (live.g === "m" && mg) live.state = {i: mg.i, log: mg.log, fifty: mg.fifty, fiftyAt: mg.log.fiftyAt || null, gone: mg.gone || null, goneAt: mg.goneAt ?? null, strikes: mg.strikes, right: mg.right, open: !!mg.open, openEnd: mg.openEnd || 0, ended: !!mg.ended, left: !!mg.left};
   store.set("sc_live", live);
 }
 function endLive(){ live = null; store.del("sc_live"); }
@@ -1116,9 +1137,7 @@ async function takeRound(){
     if (!o) { endLive(); return; }
     live = lv; resumeState = lv.state || {};
     $("#readySet").textContent = `${o.g === "j" ? "Jeopardy" : "Millionaire"}: ${o.s.title} · playing as ${player.name}`;
-    $("#readyMode").textContent = resumeState.ended ? `Your points round against ${player.chal} is over, but your results haven't been sent yet.`
-      : `You left your points round against ${player.chal} before finishing, so it counts as a loss. Press the button to record it.`;
-    $("#readyGo").textContent = resumeState.ended ? "Send my results" : "See my results";
+    resumeText();
     $("#readyCancel").textContent = `I'm not ${player.name.replace(/ \(Block \d\)$/, "")}`; $("#readyCancel").classList.remove("hide"); resumeOffer = true;
     show("home"); $("#ready").classList.remove("hide"); $("#readyGo").focus();
     return;
@@ -1127,7 +1146,19 @@ async function takeRound(){
   const tk = decodeTok(m[1]);
   if (!tk) return fail("That round link didn't work. Type the challenge ID again.");
   const used = store.get("sc_used") || [];
-  if (used.includes(tk.id)) return fail("That round was already played. Each round can be played only once.");
+  if (used.includes(tk.id)) {   /* the same round again (Back to my game on the scoreboard): continue it if this browser has it */
+    const lv = store.get("sc_live"), lt = lv && lv.tok && decodeTok(lv.tok);
+    if (!lt || lt.id !== tk.id) return fail("That round was already played. Each round can be played only once.");
+    if (Date.now() - lv.at > LIVE_MS) { endLive(); return fail("Your last points round wasn't finished within 30 minutes, so it counted as a loss."); }
+    const o = await loadTok(lt);
+    if (!o) { endLive(); return fail("That challenge didn't load. Type the challenge ID again."); }
+    live = lv; resumeState = lv.state || {};
+    $("#readySet").textContent = `${o.g === "j" ? "Jeopardy" : "Millionaire"}: ${o.s.title} · playing as ${player.name}`;
+    resumeText();
+    $("#readyCancel").textContent = `I'm not ${player.name.replace(/ \(Block \d\)$/, "")}`; $("#readyCancel").classList.remove("hide"); resumeOffer = true;
+    show("home"); $("#ready").classList.remove("hide"); $("#readyGo").focus();
+    return;
+  }
   store.set("sc_used", used.concat(tk.id).slice(-300));
   const o = await loadTok(tk);
   if (!o) return fail("That challenge didn't load. Ask your classmate to register it again and send you the new ID.");
@@ -1139,34 +1170,54 @@ async function takeRound(){
   $("#readyGo").textContent = "Start"; $("#readyCancel").textContent = "Cancel"; $("#readyCancel").classList.toggle("hide", !!player.chal); resumeOffer = false;
   show("home"); $("#ready").classList.remove("hide"); $("#readyGo").focus();
 }
-/* Brings back a saved round. If it wasn't finished, the student left it: it ends right away as a loss. */
+/* What the ready box says when an unfinished points round is found in this browser. */
+function resumeText(){
+  const st = resumeState || {}, played = (st.log || []).length, them = String(player.chal || "").replace(/ \(Block \d\)$/, "");
+  const rule = them ? `Win: you +1, ${them} −1. Lose: ${them} +1, you −1.` : "";
+  if (st.ended || st.left) {
+    $("#readyMode").textContent = `Your points round against ${them} is over, but your results haven't been sent yet. Press the button, then press Send results.`;
+    $("#readyGo").textContent = "Send my results";
+  } else {
+    $("#readyMode").textContent = `Your points round against ${them} isn't finished` + (played ? ` (${played} question${played === 1 ? "" : "s"} done).` : ".") +
+      ` Press Back to my game to pick up where you left off. The timer kept running while you were away: if a question's 40 seconds ran out, it counts as a strike. ${rule}`;
+    $("#readyGo").textContent = "Back to my game";
+  }
+}
+/* Brings back a saved round where the student left off. The question that was open keeps its real deadline,
+   so refreshing can't buy extra time: if its 40 seconds ran out while away, it counts as a timed-out strike. */
 function applyResume(st){
+  stopTimer();
+  const log = st.log || [], misses = log.filter(x => !x.ok).length;
   if (readyGame === "jeop") {
-    Object.assign(jg, {score: st.score || 0, log: st.log || [], done: st.done || {}, strikes: st.strikes || 0, left: !!st.left});
+    Object.assign(jg, {score: log.filter(x => x.ok).reduce((t, x) => t + (+String(x.p).split("-")[1] + 1) * 200, 0), log, done: st.done || {}, strikes: misses, left: !!st.left});
+    log.forEach(x => { if (x.p && !jg.done[x.p]) jg.done[x.p] = x.ok ? "✓ correct" : "✗ missed"; });
+    drawStrikes($("#jStrikes"), jg.strikes); drawBoard(); $("#jScore").textContent = money(jg.score);
+    jg.out = jg.strikes >= STRIKES;
+    if (st.ended || st.left || jg.out || jg.log.length === 20) return finishJ();
     if (st.open && !jg.done[st.open]) {
+      if (st.openEnd && st.openEnd > Date.now() + 1000) return openClue(st.open, st.openEnd);
       const [ci, r] = st.open.split("-").map(Number), c = J.cats[ci], clue = c.clues[r];
       jg.done[st.open] = "⏱ time";
-      jg.log.push({label:`${c.name} ${money((r+1)*200)}`, q:clue.q, given:"(left the game)", right:clue.a, ok:false, p:st.open, raw:""});
-      jg.strikes++;
+      jg.log.push({label:`${c.name} ${money((r+1)*200)}`, q:clue.q, given:"(time ran out)", right:clue.a, ok:false, p:st.open, raw:""});
+      jg.strikes++; jg.out = jg.strikes >= STRIKES; jg.open = null;
+      drawStrikes($("#jStrikes"), jg.strikes); drawBoard(); saveLive();
+      if (jg.out || jg.log.length === 20) return finishJ();
     }
-    jg.out = jg.strikes >= STRIKES;
-    drawStrikes($("#jStrikes"), jg.strikes); drawBoard(); $("#jScore").textContent = money(jg.score);
-    if (!(st.ended || jg.out || jg.log.length === 20)) jg.left = true;
-    finishJ();
+    saveLive();
   } else {
-    Object.assign(mg, {i: st.i || 0, log: st.log || [], fifty: !!st.fifty, strikes: st.strikes || 0, right: st.right || 0});
+    Object.assign(mg, {log, fifty: !!st.fifty, strikes: misses, right: log.filter(x => x.ok).length, gone: st.gone || null, goneAt: st.goneAt ?? null, left: !!st.left});
     if (st.fiftyAt) mg.log.fiftyAt = st.fiftyAt;
-    if (st.left) mg.left = true;
     $("#fifty").disabled = mg.fifty; drawStrikes($("#mStrikes"), mg.strikes);
-    if (st.ended) return finishM();
-    if (st.open && mg.log.length === mg.i) {   /* the question on screen was never answered */
+    mg.i = log.length;
+    if (st.ended || st.left || mg.strikes >= STRIKES || mg.i >= M.qs.length) { mg.i = Math.min(mg.i, M.qs.length - 1); return finishM(); }
+    if (st.open && st.i === mg.i && st.openEnd && st.openEnd > Date.now() + 1000) return drawM(st.openEnd);   /* same question, time still left */
+    if (st.open && st.i === mg.i) {   /* its time ran out while away */
       const q = M.qs[mg.i];
-      mg.log.push({label:`Q${mg.i+1} for ${money(LADDER[mg.i])}`, q:q.q, given:"(left the game)", right:q.c[q.r], ok:false, k:-1});
-      mg.strikes++; drawStrikes($("#mStrikes"), mg.strikes);
+      mg.log.push({label:`Q${mg.i+1} for ${money(LADDER[mg.i])}`, q:q.q, given:"(time ran out)", right:q.c[q.r], ok:false, k:-1});
+      mg.strikes++; drawStrikes($("#mStrikes"), mg.strikes); mg.i++; mg.open = false; saveLive();
+      if (mg.strikes >= STRIKES || mg.i >= M.qs.length) { mg.i = M.qs.length - 1; return finishM(); }
     }
-    mg.i = mg.log.length;
-    if (!(mg.strikes >= STRIKES || mg.i >= M.qs.length)) mg.left = true;
-    finishM();
+    drawM();
   }
 }
 $("#readyForm").addEventListener("submit", e => {
@@ -1293,6 +1344,7 @@ function showCode(s){
 }
 let regSeq = 0;
 $("#eCopy").addEventListener("click", () => { if ($("#eCode").dataset.id) copy($("#eCode").dataset.id, "#eMsg"); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#leaveAsk").classList.add("hide"); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !resumeOffer && !$("#readyCancel").classList.contains("hide")) $("#ready").classList.add("hide"); });
 
 $("#winRule").textContent = `What counts as a win: Jeopardy, at least ${J_WIN} of 20 clues right (clues you skip count as missed). Millionaire, at least ${M_WIN} of 16 questions right. In both games you have ${TIME} seconds per question, and a wrong answer or running out of time is a strike: 3 strikes ends the game as a loss.`;
