@@ -930,6 +930,7 @@ $("#mA").addEventListener("click", e => {
   const q = M.qs[mg.i], k = +b.dataset.k, ok = k === +q.r || norm(q.c[k]) === norm(q.c[q.r]), btns = [...$("#mA").children], round = mg;
   btns.forEach(x => x.disabled = true); b.classList.add("lock");
   mg.log.push({label:`Q${mg.i+1} for ${money(LADDER[mg.i])}`, q:q.q, given:q.c[k], right:q.c[q.r], ok, k});
+  saveLive();   /* saved right away, so refreshing before the answer is revealed can't undo it */
   setTimeout(() => {
     if (mg !== round || round.ended) return;
     b.classList.remove("lock"); $(`#mA .ans[data-k="${q.r}"]`).classList.add("right");
@@ -1116,6 +1117,21 @@ function cyrb(str){ let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < st
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return (h2 >>> 0).toString(36) + (h1 >>> 0).toString(36); }
 function putLive(o){ const d = JSON.stringify(o); store.set("sc_live", {d, h: cyrb(SEAL + d)}); }
+/* Only one tab can play a round. Every save names the tab that made it; if another tab takes the round over
+   (Back to my game in a second tab), this tab stops, so a second tab can't be used to retry a question. */
+const TAB = Math.random().toString(36).slice(2);
+let tabLocked = false;
+window.addEventListener("storage", e => {
+  if (e.key !== "sc_live" || !live || tabLocked || live.tab !== TAB) return;   /* only a tab that is playing the round can be taken over */
+  const lv = getLive();
+  if (!lv || lv.tok !== live.tok || !lv.tab || lv.tab === TAB) return;
+  tabLocked = true; live = null; stopTimer(); stopMusic();
+  ["#clue", "#leaveAsk", "#sendNag", "#ready"].forEach(id => $(id)?.classList.add("hide")); document.body.classList.remove("clue-open");
+  if (jg) jg.ended = true; if (mg) mg.ended = true;
+  show("home");
+  $("#codeMsg").textContent = "This points round is now open in another tab, so this tab stopped. Keep playing in the other tab, and close this one.";
+  $("#codeMsg").scrollIntoView({block: "center"});
+});
 function getLive(){
   const raw = store.get("sc_live"); if (!raw) return null;
   if (typeof raw.d === "string") {
@@ -1129,7 +1145,8 @@ function getLive(){
   return raw.tok ? Object.assign(raw, {state: {left: true, log: [], tampered: true}}) : null;
 }
 function saveLive(){
-  if (!live) return;
+  if (!live || tabLocked) return;
+  live.tab = TAB;
   if (live.g === "j" && jg) live.state = {score: jg.score, log: jg.log, done: jg.done, strikes: jg.strikes, open: jg.open || null, openEnd: jg.openEnd || 0, ended: !!jg.ended, left: !!jg.left};
   if (live.g === "m" && mg) live.state = {i: mg.i, log: mg.log, fifty: mg.fifty, fiftyAt: mg.log.fiftyAt || null, gone: mg.gone || null, goneAt: mg.goneAt ?? null, strikes: mg.strikes, right: mg.right, open: !!mg.open, openEnd: mg.openEnd || 0, ended: !!mg.ended, left: !!mg.left};
   putLive(live);
@@ -1165,10 +1182,11 @@ async function takeRound(){
   const tk = decodeTok(m[1]);
   if (!tk) return fail("That round link didn't work. Type the challenge ID again.");
   const used = store.get("sc_used") || [];
-  if (!used.includes(tk.id) && tk.rs && !(tk.st && Date.now() - tk.st < 3 * 60000)) {
-    /* Back to my game in a browser that doesn't have this round: allowed only if the round started in the last 3 minutes (a slow load),
-       so a round can't be restarted on another computer after seeing the questions */
-    return fail("Your round was started more than 3 minutes ago in a different browser or on a different computer, so it can't start over here. Go back to that computer or browser to keep playing, or end the round on the scoreboard page.");
+  if (!used.includes(tk.id) && tk.m === "ranked" && (tk.rs || tk.st) && !(tk.st && Date.now() - tk.st < 3 * 60000)) {
+    /* A points-round link works in a new browser only within 3 minutes of when the round started (enough for a slow load),
+       so it can't be restarted on another computer, or passed to a friend to preview the questions */
+    return fail(tk.rs ? "Your round was started more than 3 minutes ago in a different browser or on a different computer, so it can't start over here. Go back to that computer or browser to keep playing, or end the round on the scoreboard page."
+      : "That round link has expired. Round links work only for a few minutes, in the browser that started them. Type the challenge ID again: if your round is still going, you'll see Back to my game.");
   }
   if (used.includes(tk.id)) {   /* the same round again (Back to my game on the scoreboard): continue it if this browser has it */
     const lv = getLive(), lt = lv && lv.tok && decodeTok(lv.tok);
@@ -1250,6 +1268,10 @@ function applyResume(st){
 $("#readyForm").addEventListener("submit", e => {
   e.preventDefault(); resumeOffer = false;
   $("#ready").classList.add("hide");
+  if (resumeState && live) {   /* use the newest save, in case the round moved on in another tab since this box opened */
+    const fresh = getLive();
+    if (fresh && fresh.tok === live.tok) { live = fresh; resumeState = fresh.state || {}; }
+  }
   readyGame === "jeop" ? startJ() : startM();
   if (resumeState) { const st = resumeState; resumeState = null; applyResume(st); }
 });
