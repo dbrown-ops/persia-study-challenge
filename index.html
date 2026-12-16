@@ -299,7 +299,7 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
       <h4>Jeopardy</h4><ul><li>Make 5 categories with 4 clues each.</li><li>Start easy at $200 and get harder up to $800.</li><li>Type the correct answer for every clue.</li></ul>
       <h4>Millionaire</h4><ul><li>Write 16 questions, from easy to hard.</li><li>Give each one 4 answer choices.</li><li>Pick which choice is correct.</li></ul>
       <p>Fill in every box. Keep answers short: 30 characters or fewer. Your work saves as you type.</p>
-      <div class="warn"><b>Answers must match the slides.</b> Every answer is checked against the Rise and Fall of the Persian Empire slides. A false answer gets a red error, and you must fix it before you can test or register. If an answer already registered is false, your challenge is frozen: no one can play it and you can't play classmates until you fix it and register again.</div></div>
+      <div class="warn"><b>Answers must match the slides, with no dates.</b> There are no dates on the test, so don't put dates (like 539 BCE) in any answer or choice. Every answer is checked against the Rise and Fall of the Persian Empire slides. A false answer gets a red error, and you must fix it before you can test or register. If an answer already registered is false, your challenge is frozen: no one can play it and you can't play classmates until you fix it and register again.</div></div>
     <div class="hcard"><h3><b>3</b>Register and share</h3>
       <ol><li>Click <b>Register this challenge</b>.</li><li>Wait for the page that says <b>"Challenge registered."</b></li><li>Come back and click <b>Copy challenge ID</b>.</li><li>Send the ID to your classmates.</li></ol>
       <div class="warn">Your ID only works after you register.</div>
@@ -520,8 +520,32 @@ function buildFacts(slides){              // slides: [[num, [lines], notes]] -> 
   const df = {}; facts.forEach(f => f.w.forEach(w => df[w] = (df[w] || 0) + 1));
   return {facts, idf: w => Math.log(1 + facts.length / (df[w] || 0.5))};
 }
+/* Dates: the test has none, so answers can't use them. */
+const SLIDE_YEARS = new Set("70 330 331 334 465 479 480 486 490 518 519 522 525 530 539 550 559 600 1500 1948".split(" "));
+const UNIT = "(years?|yrs?|miles?|mi|km|kilometers?|days?|weeks?|months?|soldiers?|men|people|horses?|stations?|provinces?|satrap(y|ies)|columns?|ships?|coins?)";
+function hasDate(q, a){
+  const s = " " + String(a || "").toLowerCase() + " ", ql = String(q || "").toLowerCase();
+  if (/\d\s*(bce|b\.?\s?c\.?(\s?e\.?)?|a\.?\s?d\.?|c\.?\s?e\.?)(?![a-z])/.test(s)) return true;   // 539 BCE, 480 BC, 70 CE
+  if (/[^a-z](bce|b\.c\.?)(?![a-z])/.test(s)) return true;
+  if (/\b\d{1,2}(st|nd|rd|th)\s+century/.test(s) || /\bcentury\b/.test(s) && /\d/.test(s)) return true;
+  if (/\b(january|february|march|april|june|july|august|september|october|november|december)\b/.test(s) && /\d/.test(s)) return true;
+  const asksWhen = /\b(when|what year|which year|year did|year was|date|century)\b/.test(ql);
+  const asksCount = /\bhow (many|long|far|much|big|large)\b/.test(ql);
+  const re = /(^|[^\d,.])(\d{2,4})(?![\d,])/g; let m;
+  while ((m = re.exec(s))) {
+    const n = m[2], after = s.slice(m.index + m[0].length);
+    if (new RegExp("^\\s*" + UNIT + "\\b").test(after)) continue;   // 1600 miles, 90 days: not a date
+    if (/^\s*[-–—]\s*\d{2,4}/.test(after) && n.length >= 3) return true;   // 550-330
+    if (/\b(in|around|circa|by|from|until|year)\s+$/.test(s.slice(0, m.index + m[1].length)) && n.length >= 3) return true;   // in 480
+    if (asksWhen && n.length >= 2 && !asksCount) return true;
+    if (SLIDE_YEARS.has(n) && !asksCount) return true;
+  }
+  return false;
+}
+const DATE_MSG = "has a date in it. There are no dates on the test, so take the date out";
 const YESNO = /^(yes|no|true|false|yeah|nope|partially|sometimes|all of the above|none of the above)$/i;
 function check(kb, q, a){
+  if (hasDate(q, a)) return {ok: false, date: true, why: DATE_MSG};
   const typoStop = w => w.length >= 6 && ["persian", "persians", "empire", "empires"].some(x => lev(w, x) <= 2);
   const aw = [...new Set(words(a))].filter(w => !typoStop(w)), ar = raw(a).filter(w => !typoStop(w));
   if (!aw.length && words(a).length) return {ok: true, why: "nothing to check"};
@@ -548,17 +572,38 @@ function check(kb, q, a){
   return {ok: false, why: "answer not on the matching slide", slides: [...top].map(f => f.s)};
 }
 let kb = null; const memo = {};
-return function (q, a) {
+const fc = function (q, a) {
   const key = String(q) + "\u0001" + String(a);
   if (!(key in memo)) { kb = kb || buildFacts(FC_SLIDES); memo[key] = check(kb, q, a); }
   return memo[key];
 };
+fc.hasDate = hasDate;
+return fc;
 })();
 /* ===== end slide fact check ===== */
 /* Answers that don't match the slides. Jeopardy: the clue's answer. Millionaire: the correct choice. */
-const factBad = (g, x) => g === "j"
-  ? x.cats.flatMap((c, ci) => c.clues.map((q, r) => ({ci, r, q: q.q, a: q.a}))).filter(o => o.q && o.a && !factCheck(o.q, o.a).ok)
-  : x.qs.map((q, i) => ({i, q: q.q, a: q.c[q.r]})).filter(o => o.q && o.a && !factCheck(o.q, o.a).ok);
+const factBad = (g, x) => {
+  const out = [];
+  if (g === "j") x.cats.forEach((c, ci) => c.clues.forEach((q, r) => {
+    if (q.q && q.a) { const f = factCheck(q.q, q.a); if (!f.ok) out.push({key: `[data-c="${ci}"][data-r="${r}"][data-f="a"]`, a: q.a, date: !!f.date}); }
+    String(q.k || "").split("|").map(v => v.trim()).filter(Boolean).forEach(v => {
+      if (factCheck.hasDate(q.q, v)) out.push({key: `[data-c="${ci}"][data-r="${r}"][data-f="k"]`, a: v, date: true, alt: true});
+    });
+  }));
+  else x.qs.forEach((q, i) => {
+    if (q.q && q.c[q.r]) { const f = factCheck(q.q, q.c[q.r]); if (!f.ok) out.push({key: `[data-i="${i}"][data-k="${q.r}"]`, pick: `[data-i="${i}"][data-f="r"]`, a: q.c[q.r], date: !!f.date}); }
+    q.c.forEach((v, k) => { if (k !== +q.r && v && factCheck.hasDate(q.q, v)) out.push({key: `[data-i="${i}"][data-k="${k}"]`, a: v, date: true, choice: "ABCD"[k]}); });
+  });
+  return out;
+};
+const factMsg = o => o.date
+  ? `✖ Take out the date: "${o.a}" has a date in it. There are no dates on the test, so ${o.choice ? "answer choices" : "answers"} can't have dates. ` +
+    (o.choice ? `What to fix: change choice ${o.choice} so it has no date.` : o.alt ? `What to fix: remove "${o.a}" from Other answers that count.`
+      : "What to fix: rewrite this answer (or the question) so the answer is a name, place, or idea from the slides, not a date.")
+  : `✖ False information: "${o.a}" doesn't match the Rise and Fall of the Persian Empire slides. What to fix: find this on the slides and change the answer to what the slides say.`;
+const factSummary = list => { const d = list.filter(o => o.date).length, f = list.length - d;
+  return [f ? `${f} answer${f === 1 ? " doesn't" : "s don't"} match the slides` : "", d ? `${d} answer${d === 1 ? " has a date" : "s have dates"} (no dates on the test)` : ""].filter(Boolean).join(" and ") +
+    `. You must fix ${list.length === 1 ? "it" : "them"} (marked in red) before moving on`; };
 /* Answers stay short: the answer, each other accepted answer, and each Millionaire choice. */
 const ANS_MAX = 30;
 const isLong = v => String(v || "").trim().length > ANS_MAX;
@@ -573,7 +618,7 @@ const full = (g, x) => (g === "j"
 const notReady = (g, x) => blanks(g, x) ? `${blanks(g, x)} still empty`
   : tooLong(g, x) ? `${tooLong(g, x)} answer${tooLong(g, x) === 1 ? " is" : "s are"} too long (keep each answer to ${ANS_MAX} characters or fewer)`
   : dupChoices(g, x) ? `${dupChoices(g, x)} question${dupChoices(g, x) === 1 ? " has" : "s have"} the same choice twice (make all 4 choices different)`
-  : `${factBad(g, x).length} answer${factBad(g, x).length === 1 ? " doesn't" : "s don't"} match the slides. The information is false, and you must fix ${factBad(g, x).length === 1 ? "it" : "them"} (marked in red) before moving on`;
+  : factSummary(factBad(g, x));
 const blanks = (g, x) => g === "j"
   ? x.cats.reduce((n, c) => n + !c.name + c.clues.reduce((m, q) => m + !q.q + !q.a, 0), 0)
   : x.qs.reduce((n, q) => n + !q.q + q.c.filter(v => !v).length, 0);
@@ -1213,13 +1258,13 @@ function markFacts(s){
   $("#eBody").querySelectorAll(".facterr").forEach(n => n.remove());
   $("#eBody").querySelectorAll(".factbad").forEach(n => n.classList.remove("factbad"));
   factBad(eg, s).forEach(o => {
-    const el = eg === "j" ? $(`[data-c="${o.ci}"][data-r="${o.r}"][data-f="a"]`) : $(`[data-i="${o.i}"][data-k="${s.qs[o.i].r}"]`);
+    const el = $(o.key);
     if (!el) return;
     el.classList.add("factbad");
-    if (eg === "m") $(`[data-i="${o.i}"][data-f="r"]`)?.classList.add("factbad");
+    if (o.pick) $(o.pick)?.classList.add("factbad");
     const box = el.closest(".qrow"), d = document.createElement("div");
     d.className = "facterr"; d.setAttribute("role", "alert");
-    d.textContent = `✖ False information: "${o.a}" doesn't match the Rise and Fall of the Persian Empire slides. Fix this answer before moving on. Check the slides and use what they say.`;
+    d.textContent = factMsg(o);
     box.appendChild(d);
   });
 }
@@ -1227,7 +1272,7 @@ function showCode(s){
   markLong(); markFacts(s);
   const ready = full(eg, s), mine = ++regSeq, box = $("#eCode"), reg = $("#eReg");
   reg.classList.add("hide"); $("#eCopy").disabled = true; box.dataset.id = "";
-  if (!ready) { box.innerHTML = `<small></small>`; box.querySelector("small").textContent = `Your challenge ID appears when every box is filled in, every answer is ${ANS_MAX} characters or fewer, and every answer matches the slides. ${notReady(eg, s)}.`; return; }
+  if (!ready) { box.innerHTML = `<small></small>`; box.querySelector("small").textContent = `Your challenge ID appears when every box is filled in, every answer is ${ANS_MAX} characters or fewer, and every answer matches the slides with no dates. ${notReady(eg, s)}.`; return; }
   box.innerHTML = `<small>Making your challenge ID…</small>`;
   Promise.all([fingerprint(eg, s), enc({g: eg, s})]).then(([fp, code]) => {
     if (mine !== regSeq || !fp) return;
