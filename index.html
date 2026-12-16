@@ -375,6 +375,14 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
     <div class="acts"><button class="btn">Start</button></div>
   </form>
 </div>
+<div class="modal hide" id="sendNag" role="dialog" aria-modal="true" aria-labelledby="sendNagH">
+  <form id="sendNagForm">
+    <h3 id="sendNagH" style="font-size:34px">Send your results now!</h3>
+    <div class="outcome p" style="font-size:20px">This points round isn't saved until you send it.</div>
+    <div class="note" style="font-size:17px">If you don't send it within 30 minutes, it counts as a <b>loss</b> for you. It only takes one click.</div>
+    <div class="acts"><button class="btn" id="nagSend" style="font-size:24px;padding:16px 30px">Send results</button><button type="button" class="btn ghost" id="nagLater">Not yet</button></div>
+  </form>
+</div>
 <div class="modal hide" id="who" role="dialog" aria-modal="true" aria-labelledby="whoH">
   <form id="whoForm">
     <h3 id="whoH">Who's playing?</h3>
@@ -820,6 +828,7 @@ function results(r){
     const f = s.querySelector("form");
     const el = f.elements; f.setAttribute("action", SEND); el.namedItem("id").value = round.id; el.namedItem("Answers").value = JSON.stringify(answers); el.namedItem("TimeUp").value = "0";
     f.addEventListener("submit", () => { last.sent = true; $("#rWarn").textContent = ""; });
+    setTimeout(() => { if (!last.sent && last.r === r) showNag(); }, 400);   /* remind right away */
   } else {
     last.sent = true;
     s.innerHTML = `<h3 style="font-size:26px">Practice round</h3><div class="note">Nothing to send: practice rounds don't change points. To play for points, type a classmate's challenge ID on the Home page.</div>`;
@@ -847,13 +856,28 @@ async function copy(t, msgSel){
   catch(e){ $(msgSel).textContent = "Couldn't copy automatically. Select the text and copy it."; }
 }
 function leaveResults(go){
-  if (SEND && player.chal && !last.sent && !last.warned) {
-    last.warned = true;
-    $("#rWarn").textContent = "You haven't sent these results yet. Every points round has to be reported: press Send results first. (Press again to leave anyway.)";
-    return;
-  }
+  if (SEND && player.chal && !last.sent && $("#rSend form")) { showNag(go); return; }   /* trying to leave before sending */
   go();
 }
+/* Full-screen reminder to send a points round. leave: what to do if they choose to leave without sending. */
+let nagLeave = null;
+function showNag(leave){
+  nagLeave = leave || null;
+  $("#nagLater").textContent = leave ? "Leave without sending" : "Not yet";
+  $("#sendNag").classList.remove("hide"); $("#nagSend").focus();
+}
+$("#sendNagForm").addEventListener("submit", e => {
+  e.preventDefault();
+  $("#sendNag").classList.add("hide");
+  const f = $("#rSend form"); if (f) f.requestSubmit();   /* same as pressing Send results */
+});
+$("#nagLater").addEventListener("click", () => {
+  $("#sendNag").classList.add("hide");
+  if (!nagLeave) return;
+  const go = nagLeave; nagLeave = null;
+  $("#rWarn").textContent = "";
+  go();
+});
 $("#rAgain").addEventListener("click", () => leaveResults(() => ask(last.view)));
 $("#rHome").addEventListener("click", () => leaveResults(() => show("home")));
 
