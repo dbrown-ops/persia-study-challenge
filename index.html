@@ -127,10 +127,10 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--gold)}
       <div><b>2</b>Play a classmate's challenge. <span class="win">Win</span> and you take a point from them: you +1, they −1.</div>
       <div><b>3</b><span class="lose">Lose</span> and they take a point from you: they +1, you −1.</div>
       <div><b>4</b>Reach 3 points after playing 3 different classmates and you've won the game.</div>
-      <div><b>5</b><span class="lose">Locked</span> at 3 points: you can't play classmates' challenges, but they can still play yours. If someone beats your challenge, they take a point and you're back in.</div>
+      <div><b>5</b><span class="win">Green</span> at 3 points. You can keep playing: every round counts, win +1, lose −1. If you lose, or someone beats your challenge, you drop a point.</div>
     </div>
     <p class="note" id="winRule"></p>
-    <p class="note">Only your first try at each classmate's challenge counts. If you're locked, or you play your own challenge, it's practice and no points change. Your teacher's scoreboard checks your answers itself. Once a points round starts, send your results within 30 minutes or the round counts as a loss. If the game is slow or you refresh by accident, press <b>Back to my game</b> to pick up where you left off (the timer keeps running).</p>
+    <p class="note">Only your first try at each classmate's challenge counts. If you play your own challenge, it's practice and no points change. Every other first try counts, even after you reach 3 points. Your teacher's scoreboard checks your answers itself. Once a points round starts, send your results within 30 minutes or the round counts as a loss. If the game is slow or you refresh by accident, press <b>Back to my game</b> to pick up where you left off (the timer keeps running).</p>
     <a class="btn hide" id="boardLink" target="_blank" rel="noopener">See the leaderboard</a>
   </div>
 </section>
@@ -324,7 +324,7 @@ summary{cursor:pointer;font-family:"Barlow Condensed";font-weight:700;font-size:
         <div><b>Practice:</b> playing your own challenge doesn't change any points.</div>
       </div></div>
     <div class="hcard"><h3>How to win the whole game</h3>
-      <ul><li>Get to <b>3 points</b> after playing <b>3 different classmates</b>.</li><li>At 3 points you're <b>locked</b>: you can't play other challenges, but classmates can still play yours.</li><li>If someone beats your challenge, you lose a point and you're back in the game.</li></ul></div>
+      <ul><li>Get to <b>3 points</b> after playing <b>3 different classmates</b>.</li><li>At 3 points you turn <b>green</b>. You can keep playing classmates: every round still counts.</li><li>If you lose a round, or someone beats your challenge, you lose a point (3 drops to 2, yellow).</li></ul></div>
     <div class="hcard"><h3>Rules</h3>
       <ul><li>Make only <b>one</b> challenge: Jeopardy or Millionaire, not both.</li><li>Play on <b>your own</b> school Google account. The scoreboard knows who you are from it.</li><li>Write real questions from your notes. No trick questions.</li><li>Make sure every answer you type is correct.</li></ul></div>
   </div>
