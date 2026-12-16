@@ -977,9 +977,9 @@ function results(r){
   const o = $("#rOutcome"), c = player.chal;
   let winner = "Practice", loser = "Practice";
   if (!c) { o.className = "outcome p"; o.innerHTML = `Practice round: no points changed.<small></small>`; o.querySelector("small").textContent = (r.out ? `You got ${STRIKES} strikes, so this round is a loss.` : `You needed ${r.need} to win.`) + " To play for points, type a classmate's challenge ID on the Home page."; }
-  else if (r.win) { winner = player.name; loser = c; o.className = "outcome w"; o.innerHTML = `You beat this challenge! You +1, the classmate who made it −1.<small>Send your results so the point counts.</small>`; }
-  else if (r.left) { winner = c; loser = player.name; o.className = "outcome l"; o.innerHTML = `You left the game before finishing, so this round is a loss. The classmate who made it +1, you −1.<small>Send it now so it's recorded.</small>`; }
-  else { winner = c; loser = player.name; o.className = "outcome l"; o.innerHTML = `This challenge beat you. The classmate who made it +1, you −1.<small></small>`; o.querySelector("small").textContent = (r.out ? `You got ${STRIKES} strikes, so this round is a loss.` : `You needed ${r.need} to win.`) + " Send your results anyway: every round has to be reported."; }
+  else if (r.win) { winner = player.name; loser = c; o.className = "outcome w"; o.innerHTML = `You beat this challenge! You +1, the classmate who made it −1.<small>Your results go to the scoreboard on their own in a few seconds.</small>`; }
+  else if (r.left) { winner = c; loser = player.name; o.className = "outcome l"; o.innerHTML = `You left the game before finishing, so this round is a loss. The classmate who made it +1, you −1.<small>It goes to the scoreboard on its own in a few seconds.</small>`; }
+  else { winner = c; loser = player.name; o.className = "outcome l"; o.innerHTML = `This challenge beat you. The classmate who made it +1, you −1.<small></small>`; o.querySelector("small").textContent = (r.out ? `You got ${STRIKES} strikes, so this round is a loss.` : `You needed ${r.need} to win.`) + " It goes to the scoreboard on its own in a few seconds."; }
   const fields = {
     PLAYER: player.name, CHALLENGER: c || "(own challenge, practice)", WINNER: winner, LOSER: loser,
     GAME: `${r.game}: ${r.set.title}`, SCORE: r.score,
@@ -1013,13 +1013,14 @@ function results(r){
 /* Automatic sending: when a points round is over, this tab goes to the scoreboard on its own after a short countdown
    (a hidden frame can't be used: Google won't open the scoreboard inside another site). The scoreboard saves the round
    and sends the student back here with #sent=<round id>. */
-let autoTimer = null;
+let autoTimer = null, autoGo = null;
 function autoSend(f, id){
   clearInterval(autoTimer);
-  let left = 10;
+  let left = 5;
   const m = () => $("#autoMsg");
+  if (m()) { m().innerHTML = `Your results go to the scoreboard automatically in <b id="autoLeft"></b>. <button type="button" class="btn" id="sendNow">Send now</button>`; $("#sendNow").addEventListener("click", () => go()); }
   const go = () => {
-    clearInterval(autoTimer); if (last.sent) return;
+    clearInterval(autoTimer); autoGo = null; if (last.sent) return;
     last.sent = true; $("#sendNag").classList.add("hide");
     if (live) { live.autoSentAt = Date.now(); live.autoTries = (live.autoTries || 0) + 1; putLive(live); }
     const af = f.cloneNode(true); af.target = "_self"; af.style.display = "none"; document.body.appendChild(af);
@@ -1028,11 +1029,10 @@ function autoSend(f, id){
   };
   const tick = () => {
     if (last.sent) { clearInterval(autoTimer); return; }
-    if (m()) m().innerHTML = `Your results go to the scoreboard automatically in <b>${left}</b> second${left === 1 ? "" : "s"}. <button type="button" class="btn" id="sendNow">Send now</button>`;
-    $("#sendNow")?.addEventListener("click", go);
+    if ($("#autoLeft")) $("#autoLeft").textContent = `${left} second${left === 1 ? "" : "s"}`;
     if (left-- <= 0) go();
   };
-  tick(); autoTimer = setInterval(tick, 1000);
+  autoGo = go; tick(); autoTimer = setInterval(tick, 1000);
 }
 /* The leaderboard opens in a popup from the teacher's scoreboard page (a PDF of the current scores),
    so students never open the spreadsheet itself. */
@@ -1055,7 +1055,7 @@ async function copy(t, msgSel){
   catch(e){ $(msgSel).textContent = "Couldn't copy automatically. Select the text and copy it."; }
 }
 function leaveResults(go){
-  if (SEND && player.chal && !last.sent && $("#rSend form")) { showNag(go); return; }   /* trying to leave before sending */
+  if (SEND && player.chal && !last.sent && $("#rSend form")) { if (autoGo) autoGo(); return; }   /* leaving before it's sent: send it now */
   go();
 }
 /* Full-screen reminder to send a points round. leave: what to do if they choose to leave without sending. */
@@ -1206,7 +1206,7 @@ async function takeRound(){
   if (!m) {   /* no new round: is there an unfinished points round to continue? */
     const lv = getLive();
     if (!lv || !lv.tok) return;
-    if (Date.now() - lv.at > LIVE_MS) { endLive(); return fail("Your last points round wasn't finished within 30 minutes, so it counted as a loss."); }
+    if (Date.now() - lv.at > LIVE_MS) { endLive(); return fail(lv.autoSentAt ? "Your last points round was sent to the scoreboard. Check the leaderboard to see your points." : "Your last points round wasn't sent within 30 minutes, so it counted as a loss."); }
     const tk = decodeTok(lv.tok), o = tk && await loadTok(tk);
     if (!o) { endLive(); return; }
     live = lv; resumeState = lv.state || {};
@@ -1230,7 +1230,7 @@ async function takeRound(){
   if (used.includes(tk.id)) {   /* the same round again (Back to my game on the scoreboard): continue it if this browser has it */
     const lv = getLive(), lt = lv && lv.tok && decodeTok(lv.tok);
     if (!lt || lt.id !== tk.id) return fail("That round was already played. Each round can be played only once.");
-    if (Date.now() - lv.at > LIVE_MS) { endLive(); return fail("Your last points round wasn't finished within 30 minutes, so it counted as a loss."); }
+    if (Date.now() - lv.at > LIVE_MS) { endLive(); return fail(lv.autoSentAt ? "Your last points round was sent to the scoreboard. Check the leaderboard to see your points." : "Your last points round wasn't sent within 30 minutes, so it counted as a loss."); }
     const o = await loadTok(lt);
     if (!o) { endLive(); return fail("That challenge didn't load. Type the challenge ID again."); }
     live = lv; resumeState = lv.state || {};
